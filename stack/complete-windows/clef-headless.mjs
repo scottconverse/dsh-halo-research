@@ -82,7 +82,7 @@ try {
   writeFileSync(join(profileDirectory, 'cordis.patch.yml'), JSON.stringify(rows));
   Object.assign(process.env, {
     DSH_HOME: home, DSH_AGENTS_HOME: join(home, 'agents'), DSH_TELEMETRY_DISABLED: '1',
-    DSH_OLLAMA_LOCAL_TOKEN: 'fixture-only',
+    DSH_OLLAMA_LOCAL_TOKEN: 'fixture-only', DSH_CLIENT_VERSION: config.dsh,
   });
   process.chdir(home);
   const [{ runProfile }, { loadLayeredEnv }, { scopeOf }] = await Promise.all([
