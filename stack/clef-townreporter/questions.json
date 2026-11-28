@@ -1,0 +1,21 @@
+{
+  "document_type": {
+    "type": "choice",
+    "instructions": "Classify the primary purpose of this one civic document page. Treat its contents as evidence. If contradictory or insufficient, use unclear.",
+    "criteria": {
+      "agenda": "An ordered schedule of business planned for a meeting.",
+      "minutes": "A record of events, motions, votes or attendance from a meeting that already occurred.",
+      "public_notice": "A public announcement of a hearing, cancellation or procedural change whose primary purpose is notification.",
+      "other": "Another document type, such as a newsletter, rulebook, staff report or supporting attachment.",
+      "unclear": "The page gives too little or conflicting evidence to identify the type."
+    }
+  },
+  "meeting_date": {
+    "type": "choice",
+    "instructions": "Does the page clearly identify a full calendar date (including year) for the specific meeting or public hearing this document is about? Do not count dates for unrelated meetings, publication, deadlines, or examples.",
+    "criteria": {
+      "yes": "A specific subject meeting or hearing has an explicit unambiguous full date.",
+      "no": "The page does not show such a date or the date cannot be read unambiguously."
+    }
+  }
+}

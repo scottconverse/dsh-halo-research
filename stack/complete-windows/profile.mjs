@@ -23,6 +23,17 @@ export function profile(root, components, host = 'web') {
     { id: 'complete-wigolo', name: '@deepseek-ai/dsh-mcp-client', config: { serverName: 'wigolo', transport: 'stdio', command: join(root, 'tools/node/node.exe'), args: [join(root, 'node_modules/wigolo/dist/index.js')], toolCallTimeoutMs: 60000, failOnStartupError: false } },
   );
   const tools = preset.config.plugins;
+  inserted.push({ id: 'townreporter-clef', name: '@deepseek-ai/dsh-agent-preset', config: {
+    id: 'townreporter-clef', name: 'TownReporter document triage',
+    description: 'Adds the local document classification tool to this session. Requires a separately provisioned Clef model and private Ollama service.',
+    plugins: [...structuredClone(tools), {
+      id: 'mcp-clef-local', name: '@deepseek-ai/dsh-mcp-client', config: {
+        serverName: 'clef_local', transport: 'stdio', command: join(root, 'tools/node/node.exe'),
+        args: [join(root, 'stack/clef-townreporter/mcp.mjs'), join(root, 'stack/clef-townreporter/settings.json')],
+        toolCallTimeoutMs: 200000, failOnStartupError: false,
+      },
+    }],
+  }});
   for (const model of components.models) {
     const plugins = structuredClone(tools);
     const compaction = plugins.find(row => row.id === 'compaction').config.find(row => row.id === 'compaction-basic');

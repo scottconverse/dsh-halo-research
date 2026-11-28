@@ -1,15 +1,15 @@
-# Complete DSH for Windows — installer 0.1.5
+# Complete DSH for Windows — installer 0.1.6
 
-**Installer 0.1.5** pins Web and the official Desktop to **DSH 0.2.2-rc.5**, retains the seven-tab embedded Desktop Mission Control panel, and includes the paired Strata presets and opt-in, lead-only Browse. Web retains its browser dashboard. Each host uses its own authenticated
+**Installer 0.1.6** pins Web and the official Desktop to **DSH 0.2.2-rc.5**, retains the seven-tab embedded Desktop Mission Control panel, and includes the paired Strata presets, opt-in lead-only Browse, and opt-in TownReporter document triage. Web retains its browser dashboard. Each host uses its own authenticated
 connection, profile and dashboard state; private ports avoid the existing Halo
 installation. Installation never pulls or invokes a model.
 
 Web's global **New Session** uses the registered Default workspace or opens the folder chooser. Sessions started from a specific project retain that folder. The Desktop package uses the stock workspace client and has no stale Verdict command registration.
 
-Download the [Windows installer 0.1.5](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.20/DSH-Complete-Windows-0.1.5.zip) and [checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.20/DSH-Complete-Windows-0.1.5.zip.sha256), or build it from source:
+Download the [Windows installer 0.1.6](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.21/DSH-Complete-Windows-0.1.6.zip) and [checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.21/DSH-Complete-Windows-0.1.6.zip.sha256), or build it from source:
 
 ```powershell
-node stack/complete-windows/build.mjs --output C:/DSH-bundles/DSH-Complete-Windows-0.1.5
+node stack/complete-windows/build.mjs --output C:/DSH-bundles/DSH-Complete-Windows-0.1.6
 # In that new bundle folder, on the destination Windows x64 machine:
 .\Install-DSH.cmd
 ```
@@ -26,12 +26,12 @@ portable-cloud installer available.
 
 ## Install on the destination PC
 
-Use the newly built 0.1.5 bundle. Verify its manifest/checksum, extract it, and run:
+Verify the installer 0.1.6 ZIP against its published SHA-256 checksum. Extract it into a new folder and run the following command.
 
 ```powershell
 .\Install-DSH.cmd
 # Optional short, new destination under LOCALAPPDATA:
-.\Install-DSH.cmd -Destination "$env:LOCALAPPDATA\D014"
+.\Install-DSH.cmd -Destination "$env:LOCALAPPDATA\D016"
 ```
 
 Existing or partial installations are not upgraded in place. A different bundle
@@ -45,13 +45,13 @@ to resume. Do not copy a different installer version over a partial setup.
 If the Redlib build stops with MSBuild `FileTracker : error FTK1011` on a deeply
 nested file path, keep the partial folder and its logs. Run the same verified
 bundle again with a short, unused destination under `%LOCALAPPDATA%`, such as
-`D014` above. Start a new install for this workaround. The installer’s resume
+`D016` above. Start a new install for this workaround. The installer’s resume
 receipt belongs to the original destination.
 
 The published 0.1.4 ZIP installed successfully on a Windows 11 PC with an
 RTX 5060 Ti using this workaround. Web, the signed Desktop host, and all seven
 Mission Control tabs on both hosts passed headlessly with zero model calls.
-The test used portable PowerShell 7 and copied profiles. See the
+The test used portable PowerShell 7 and copied profiles. Its short test destination was D014. See the
 [5060 Ti verification evidence](../../docs/evidence/complete-windows-0.1.4-5060ti-2026-11-20/README.md)
 for the exact artifact, observed failure, and test limits.
 
@@ -196,3 +196,21 @@ Sources: [DSH](https://github.com/deepseek-ai/deepseek-harness),
 [Wigolo](https://github.com/KnockOutEZ/wigolo),
 [Reddit/Redlib setup](https://github.com/scottconverse/reddit-search-redlib),
 [XERJ](https://github.com/xerj-org/xerj).
+
+
+## TownReporter document triage
+
+**TownReporter document triage** is an optional preset in Web and Desktop. It gives the session a local Clef Flash tool for classifying civic documents and flagging whether a full meeting date appears in them. It accepts document text or a small PNG, JPEG, or WebP image. Clef handles classification while the session's chat model drives the conversation.
+
+1. From the new installation folder in PowerShell 7, start the private Ollama service with `pwsh -NoProfile -File .\Control-DSH.ps1 -Action Ollama`. The default loopback endpoint is `http://127.0.0.1:11435`. For an existing private SSH forward, set the loopback endpoint in `stack/clef-townreporter/settings.json` and prepare the model at that endpoint.
+2. Run the optional setup command below. Allow approximately 11 GB for the official Clef Flash 9B Q8_0 weights and vision projector. Setup verifies the source identity and prepares the tested `clef-flash:pilot-4k` alias. It does not run inference.
+
+   ```powershell
+   & .\tools\node\node.exe .\stack\clef-townreporter\prepare-model.mjs
+   ```
+
+3. Start a new Web or Desktop session and choose **TownReporter document triage**. Choose a configured chat model for the session and ask it to classify a document with the Clef tool. Review the result alongside the source before using it in reporting.
+
+The adapter uses loopback only, requests unload after each classification, and has no cloud fallback. Selecting a cloud chat model separately can still send your session content to that chat provider. Choose a local chat model for an entirely local workflow. Existing presets stay unchanged and the installer never downloads the Clef model. The 27B variant is outside this release's tested configuration.
+
+[Clef setup and tool contract](https://github.com/scottconverse/dsh-halo-research/blob/v0.3.21/stack/clef-townreporter/README.md) · [Pilot results and limits](https://github.com/scottconverse/dsh-halo-research/blob/v0.3.21/docs/evidence/clef-townreporter-2026-11-28/README.md)

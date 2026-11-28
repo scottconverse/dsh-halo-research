@@ -78,7 +78,7 @@ test('archive hashing handles multiple chunks and a partial final chunk', () => 
 
 test('current hosts and embedded Desktop dashboard are pinned and bundled with private ownership', () => {
   const runtime=JSON.parse(fs.readFileSync(path.join(source,'runtime-package.json')));
-  assert.equal(components.version,'0.1.5');
+  assert.equal(components.version,'0.1.6');
   assert.equal(components.dsh,'0.2.2-rc.5');
   assert.ok(components.desktop.url.endsWith('/stable/deepseek-harness-0.2.2-rc.5-win-x64.exe'));
   for(const [name,pin] of Object.entries(runtime.dependencies)) if(name.startsWith('@deepseek-ai/')) assert.equal(pin,components.dsh,name);
@@ -105,6 +105,36 @@ test('current hosts and embedded Desktop dashboard are pinned and bundled with p
     }
     assert(fs.readFileSync(path.join(output,'stack/desktop-mission-control/client.js'),'utf8').includes("const ORIGIN = 'http://127.0.0.1:3191'"));
   }finally{fs.rmSync(parent,{recursive:true,force:true});}
+});
+
+test('Clef is scoped to the opt-in preset and bundled for the private Ollama service', () => {
+  const root = path.resolve('C:/DSH Complete verified');
+  const toolsWithClef = plugins => plugins.some(plugin => plugin.config?.serverName === 'clef_local');
+  for (const host of ['web', 'desktop']) {
+    const rows = profile(root, components, host);
+    assert.equal(rows.find(row => row.id === 'agent-preset-registry').config.default, 'cloud-coding');
+    const entries = rows.find(row => row.insert).insert;
+    assert(!toolsWithClef(entries));
+    const presets = entries.filter(row => row.name === '@deepseek-ai/dsh-agent-preset').map(row => row.config);
+    assert.deepEqual(presets.filter(row => toolsWithClef(row.plugins)).map(row => row.id), ['townreporter-clef']);
+    const clef = presets.find(row => row.id === 'townreporter-clef').plugins.find(row => row.id === 'mcp-clef-local');
+    assert.equal(clef.config.command, path.join(root, 'tools/node/node.exe'));
+    assert.deepEqual(clef.config.args, ['mcp.mjs', 'settings.json'].map(name => path.join(root, 'stack/clef-townreporter', name)));
+    assert(!rows.find(row => row.id === 'llm-pi-ai').config.providers.ollama.models.some(model => model.id.includes('clef')));
+  }
+  assert(!components.models.some(model => model.id.includes('clef')));
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-clef-bundle-'));
+  try {
+    const output = path.join(parent, 'bundle'); build(output);
+    const manifest = verifyBundle(output);
+    for (const name of ['mcp.mjs', 'questions.json', 'settings.json', 'ollama.mjs', 'prepare-model.mjs', 'README.md']) {
+      assert(manifest.files.some(row => row.path === `stack/clef-townreporter/${name}`));
+    }
+    const settings = JSON.parse(fs.readFileSync(path.join(output, 'stack/clef-townreporter/settings.json'), 'utf8'));
+    assert.equal(settings.origin, `http://127.0.0.1:${components.ports.ollama}`);
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
 });
 
 test('both hosts keep Browse in the paired lead variants and isolate all companion ports', () => {

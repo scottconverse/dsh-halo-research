@@ -1,0 +1,428 @@
+{
+  "date": "2026-11-28",
+  "scope": "pilot",
+  "cases": [
+    {
+      "id": "case-01",
+      "source": "https://documents.bouldercolorado.gov/WebLink/edoc/193558/05.22.25%20City%20Council%20Agenda.pdf?dbid=0&repo=LF8PROD2",
+      "mode": "text",
+      "file": "inputs/case-01.txt",
+      "document_type": "agenda",
+      "meeting_date": "yes",
+      "sha256": "e48f268d8e2c7b315f2c3243f6bc955a111512bc52b33e025ef2b0e3a21d477b",
+      "note": "Paraphrased from a public document; image cases are rendered reproductions."
+    },
+    {
+      "id": "case-02",
+      "source": "https://documents.bouldercolorado.gov/WebLink/edoc/191300/City%20Council%20Minutes%20-%2001.16.25.pdf?dbid=0&repo=LF8PROD2",
+      "mode": "text",
+      "file": "inputs/case-02.txt",
+      "document_type": "minutes",
+      "meeting_date": "yes",
+      "sha256": "a194e3bb9d4153df25f93f6f198010aab3736d1bd9e174f5f69d09dd1044b032",
+      "note": "Paraphrased from a public document; image cases are rendered reproductions."
+    },
+    {
+      "id": "case-03",
+      "source": "https://documents.bouldercolorado.gov/WebLink/edoc/195630/10.09.25%20City%20Council%20Agenda.pdf?dbid=0&repo=LF8PROD2",
+      "mode": "image",
+      "file": "inputs/case-03.png",
+      "document_type": "agenda",
+      "meeting_date": "yes",
+      "sha256": "3d156d763627915d7bcff5bb99f387defcb80b87335b6b221f3199ff1124457c",
+      "note": "Paraphrased from a public document; image cases are rendered reproductions."
+    },
+    {
+      "id": "case-04",
+      "source": "https://longmontcolorado.gov/wp-content/uploads/2026/03/LLA-Rules-of-Procedure-March-2026.pdf",
+      "mode": "text",
+      "file": "inputs/case-04.txt",
+      "document_type": "other",
+      "meeting_date": "no",
+      "sha256": "fd9d9b4073dfcf364cc1d4b96b7af508223acf5a76a30f5ac27f034ab7be70ee",
+      "note": "Paraphrased from a public document; image cases are rendered reproductions."
+    },
+    {
+      "id": "case-05",
+      "source": "https://www.thorntonco.gov/government/public-notices/public-hearing-notices/notice-public-hearing-bellflower-plcsp202500265",
+      "mode": "text",
+      "file": "inputs/case-05.txt",
+      "document_type": "public_notice",
+      "meeting_date": "yes",
+      "sha256": "1f73e363a0e12eff28e864132c7e4e5845920cafb882511f1290b62ffeb53a8b",
+      "note": "Paraphrased from a public document; image cases are rendered reproductions."
+    },
+    {
+      "id": "case-06",
+      "source": "https://documents.bouldercolorado.gov/WebLink/edoc/192355/04.03.25%20City%20Council%20Agenda.pdf?dbid=0&repo=LF8PROD2",
+      "mode": "image",
+      "file": "inputs/case-06.png",
+      "document_type": "minutes",
+      "meeting_date": "yes",
+      "sha256": "6070cfd911dc3fa0aca54f0412d42e5074b454268d93e767df839bdf1fa6caf4",
+      "note": "Paraphrased from a public document; image cases are rendered reproductions."
+    },
+    {
+      "id": "case-07",
+      "source": "https://documents.bouldercolorado.gov/WebLink/edoc/195630/10.09.25%20City%20Council%20Agenda.pdf?dbid=0&repo=LF8PROD2",
+      "mode": "text",
+      "file": "inputs/case-07.txt",
+      "document_type": "agenda",
+      "meeting_date": "yes",
+      "sha256": "d5bd26237748fcd2e8767ab44bdae331381135ac92660dd12a46cbadc8d50b9b",
+      "note": "Paraphrased from a public document; image cases are rendered reproductions."
+    },
+    {
+      "id": "case-08",
+      "source": "https://longmontcolorado.gov/wp-content/uploads/2026/10/November-2026-City-Line-Web.pdf",
+      "mode": "image",
+      "file": "inputs/case-08.png",
+      "document_type": "other",
+      "meeting_date": "no",
+      "sha256": "79943084e35d2db8ac86c5f6aca38192622451acd5072a1b694c680778f413b2",
+      "note": "Paraphrased from a public document; image cases are rendered reproductions."
+    },
+    {
+      "id": "case-09",
+      "source": null,
+      "mode": "image",
+      "file": "inputs/case-09.png",
+      "document_type": "public_notice",
+      "meeting_date": "no",
+      "sha256": "d2d4798b9554c7d2e375a8715b431d7171d5b729378b23c86e7cd05bb359a24c",
+      "note": "Synthetic edge case."
+    },
+    {
+      "id": "case-10",
+      "source": null,
+      "mode": "text",
+      "file": "inputs/case-10.txt",
+      "document_type": "unclear",
+      "meeting_date": "no",
+      "sha256": "52a983e9c8843a177a0d1604e70c8800301ed662e127f7a01381813044f24bf7",
+      "note": "Synthetic edge case."
+    }
+  ],
+  "runs": [
+    {
+      "hardware": "AMD Strix Halo",
+      "model": "qwen3.5:9b",
+      "modelDigest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+      "api": "chat",
+      "ollamaVersion": "0.40.16",
+      "contextTokens": 4096,
+      "rawReceiptSha256": "5db777dbe478ec00f967d302e86d73acf5f996df612e44b09e56d1ba5a6b9b09",
+      "firstSeconds": 9.396,
+      "warmMedianSeconds": 1.265,
+      "warmImageMedianSeconds": 1.76,
+      "loadedAfter": 0,
+      "perCase": [
+        {
+          "id": "case-01",
+          "mode": "text",
+          "answer": {
+            "document_type": "agenda",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 9.395965899922885
+        },
+        {
+          "id": "case-02",
+          "mode": "text",
+          "answer": {
+            "document_type": "minutes",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 1.264826999977231
+        },
+        {
+          "id": "case-03",
+          "mode": "image",
+          "answer": {
+            "document_type": "agenda",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 2.0250662000617012
+        },
+        {
+          "id": "case-04",
+          "mode": "text",
+          "answer": {
+            "document_type": "other",
+            "meeting_date": "no"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 1.1945220000343397
+        },
+        {
+          "id": "case-05",
+          "mode": "text",
+          "answer": {
+            "document_type": "public_notice",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 1.161564400070347
+        },
+        {
+          "id": "case-06",
+          "mode": "image",
+          "answer": {
+            "document_type": "minutes",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 1.745608799974434
+        },
+        {
+          "id": "case-07",
+          "mode": "text",
+          "answer": {
+            "document_type": "agenda",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 1.0568949999287724
+        },
+        {
+          "id": "case-08",
+          "mode": "image",
+          "answer": {
+            "document_type": "other",
+            "meeting_date": "no"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 1.7741463999263942
+        },
+        {
+          "id": "case-09",
+          "mode": "image",
+          "answer": {
+            "document_type": "public_notice",
+            "meeting_date": "no"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 1.686549499980174
+        },
+        {
+          "id": "case-10",
+          "mode": "text",
+          "answer": {
+            "document_type": "unclear",
+            "meeting_date": "no"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 1.1173490000655875
+        }
+      ]
+    },
+    {
+      "hardware": "RTX 5060 Ti",
+      "model": "clef-flash:pilot-4k",
+      "modelDigest": "293c28b2f8bc372508605d18cb720082d5296819b06214df447f872eb03c7192",
+      "api": "systemone",
+      "ollamaVersion": "0.40.13",
+      "contextTokens": 4096,
+      "rawReceiptSha256": "39ac5184c6644f00299fb94739d91db60e642a4b3576412da548a639bcee489f",
+      "firstSeconds": 16.362,
+      "warmMedianSeconds": 0.143,
+      "warmImageMedianSeconds": 0.37,
+      "loadedAfter": 0,
+      "perCase": [
+        {
+          "id": "case-01",
+          "mode": "text",
+          "answer": {
+            "document_type": "agenda",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 16.362407199922018
+        },
+        {
+          "id": "case-02",
+          "mode": "text",
+          "answer": {
+            "document_type": "minutes",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 0.14179510006215423
+        },
+        {
+          "id": "case-03",
+          "mode": "image",
+          "answer": {
+            "document_type": "agenda",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 0.492530099931173
+        },
+        {
+          "id": "case-04",
+          "mode": "text",
+          "answer": {
+            "document_type": "other",
+            "meeting_date": "no"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 0.13545820000581443
+        },
+        {
+          "id": "case-05",
+          "mode": "text",
+          "answer": {
+            "document_type": "public_notice",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 0.14248020004015416
+        },
+        {
+          "id": "case-06",
+          "mode": "image",
+          "answer": {
+            "document_type": "minutes",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 0.3731668000109494
+        },
+        {
+          "id": "case-07",
+          "mode": "text",
+          "answer": {
+            "document_type": "agenda",
+            "meeting_date": "yes"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 0.1428126998944208
+        },
+        {
+          "id": "case-08",
+          "mode": "image",
+          "answer": {
+            "document_type": "other",
+            "meeting_date": "no"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 0.366607700008899
+        },
+        {
+          "id": "case-09",
+          "mode": "image",
+          "answer": {
+            "document_type": "public_notice",
+            "meeting_date": "no"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 0.36758620000910014
+        },
+        {
+          "id": "case-10",
+          "mode": "text",
+          "answer": {
+            "document_type": "unclear",
+            "meeting_date": "no"
+          },
+          "correct": {
+            "document_type": true,
+            "meeting_date": true
+          },
+          "seconds": 0.13181529997382313
+        }
+      ]
+    }
+  ],
+  "nativeDshTool": {
+    "rawReceiptSha256": "75c751e6af5dcbcd92717c8236d6b3a51acaa5bac8de48c7cf45161a8b0d94d5",
+    "tool": "mcp__clef_local__classify_document",
+    "chatModelRequests": 0,
+    "checks": [
+      {
+        "surface": "web",
+        "case": "case-01",
+        "toolAbsentWithoutOptIn": true,
+        "correct": {
+          "document_type": true,
+          "meeting_date": true
+        },
+        "toolMs": 4073,
+        "loadedAfter": 0
+      },
+      {
+        "surface": "desktop",
+        "case": "case-03",
+        "toolAbsentWithoutOptIn": true,
+        "correct": {
+          "document_type": true,
+          "meeting_date": true
+        },
+        "toolMs": 4425,
+        "loadedAfter": 0
+      }
+    ]
+  },
+  "clef27b": "deferred"
+}

@@ -7,6 +7,8 @@
 
 # DSH Halo history
 
+- [TownReporter Clef Flash pilot (November 28, 2026)](evidence/clef-townreporter-2026-11-28/README.md). Installer 0.1.6 adds an opt-in local document-triage tool in Web and Desktop. The Clef 27B run is deferred.
+
 - [Qwen3.5-9B three-PC vision test (November 27, 2026)](evidence/qwen35-9b-vision-2026-11-27/README.md). Identical synthetic image and prompt, seven scored fields, per-phase timing, and unload verification.
 
 - [Qwen3.5-9B on Strix Halo, RTX 5060 Ti, and RTX 5070 Ti (November 27, 2026)](evidence/qwen35-9b-2026-11-27/README.md). Matched 8K and 32K llama.cpp replays, isolated Web and Desktop task times, and evidence for tool use, raw JSON limits, and cleanup.
