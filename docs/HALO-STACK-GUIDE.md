@@ -1,5 +1,7 @@
 ## November 13, 2026 — current installer published as Latest
 
+**November 28, 2026 release note.** Installer 0.1.6 adds [opt-in TownReporter document triage](../stack/complete-windows/README.md#townreporter-document-triage). The [Clef Flash pilot](evidence/clef-townreporter-2026-11-28/README.md) used isolated profiles. This release leaves the live Halo configuration documented below as it was.
+
 [GitHub release v0.3.14](https://github.com/scottconverse/dsh-halo-research/releases/tag/v0.3.14) now publishes the unchanged accepted installer **0.1.2** (Web/Desktop **0.2.2-rc.1**, embedded full Mission Control) and is marked **Latest**. Four public assets and the ZIP's 45 manifest entries were verified; all 18 older releases and 38 prior tag refs were preserved. Working installation/models were untouched. [Publication receipt and limits](DSH-COMPLETE-WINDOWS-RELEASE-2026-11-13.md). Earlier statements about no new release are historical and superseded by this publication.
 
 ## November13,2026 — complete Windows installer0.1.2

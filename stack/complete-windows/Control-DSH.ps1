@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([ValidateSet('Web','Desktop','Services','Stop','Models','OllamaSignIn','CodexSignIn','ClaudeSignIn','StartBrowse','StopBrowse')][string]$Action='Web', [string[]]$Models=@(), [switch]$NoOpen)
+param([ValidateSet('Web','Desktop','Services','Stop','Models','Ollama','OllamaSignIn','CodexSignIn','ClaudeSignIn','StartBrowse','StopBrowse')][string]$Action='Web', [string[]]$Models=@(), [switch]$NoOpen)
 $ErrorActionPreference='Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Use PowerShell 7 (pwsh) or the DSH Complete shortcuts.' }
 $env:DSH_COMPLETE_PWSH=Join-Path $PSHOME 'pwsh.exe'
@@ -118,6 +118,7 @@ if ($Action -eq 'Web') {
     $env:HALO_DSH_DISABLE_ESTIMATED_OUTPUT_CLAMP='1'
 }
 Start-Owned 'ollama' (Join-Path $root 'tools\ollama\ollama.exe') @('serve') $config.ports.ollama
+if ($Action -eq 'Ollama') { exit }
 if ($Action -eq 'OllamaSignIn') { & (Join-Path $root 'tools\ollama\ollama.exe') signin; exit $LASTEXITCODE }
 if ($Action -eq 'Models') {
     $manifest=Get-Content -Raw -LiteralPath (Join-Path $root 'components.json') | ConvertFrom-Json
