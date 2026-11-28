@@ -709,6 +709,7 @@ figcaption {
 }
 .footer-inner nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
   margin-left: auto;
   font-size: 12px;
