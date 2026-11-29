@@ -67,6 +67,9 @@
           - provider: ollama
             model: deepseek-v4.1-flash:1017-cloud
             thresholdRatio: 0.7
+          - provider: strata-local
+            model: qwen3.8-flash-next-iq3_s
+            retainRatio: 0.61
         headroomTokens: 4096
         thresholdRatio: 0.7
         retainRatio: 0.55

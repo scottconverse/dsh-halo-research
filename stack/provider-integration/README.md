@@ -11,6 +11,8 @@ Open **http://localhost:3080** using the existing Halo cockpit shortcut. The new
 - **OmniRoute:** provider catalog through http://127.0.0.1:20130. Connect the relevant upstream account in that dashboard before using a row labeled `connect account`. Catalog presence and a provider's advertised context are not proof of entitlement or live acceptance.
 - **Mission Control:** http://localhost:3090. Its source was not modified by this provider promotion.
 
+The native Claude finder checks Scoop's Node npm directory, npm prefixes, absolute Windows PATH directories and Claude Desktop's CLI cache. Discovery selects a native `.exe` and never runs shell wrappers. The Halo Web and Desktop profiles use the same four Claude model entries. Account access depends on native Claude authentication and entitlement. See the [November Claude provider repair](../../docs/HALO-DSH-IMPLEMENTATION-2026-11-14-CLAUDE.md).
+
 The independent production router has no copied development upstream accounts. Dashboard credentials and the router API key are in the private local file `C:\Users\scott\.dsh\provider-runtime\credentials.json`. Do not publish this file, place its values in documentation, or copy it into Git. Native CLI login remains native CLI login; it is not the router password.
 
 ## Architecture and storage

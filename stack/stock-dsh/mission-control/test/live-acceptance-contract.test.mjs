@@ -245,8 +245,9 @@ async function makeFixture(overrides = {}) {
     return payload;
   };
 
-  const server = http.createServer((req, res) => {
-    requests.push({ method: req.method, url: req.url, headers: { ...req.headers } });
+  const server = http.createServer(async (req, res) => {
+    const request = { method: req.method, url: req.url, headers: { ...req.headers } };
+    requests.push(request);
     if (req.method === 'GET' && req.url === '/') {
       res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' });
       res.end(overrides.pageBody || `<script>var MC_TOKEN='${token}';</script>`);
@@ -265,6 +266,10 @@ async function makeFixture(overrides = {}) {
         return;
       }
       lastValidation = { when: Date.now(), ok: true, warnings: [], freshness: { state: 'current', ageMs: 0 } };
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      request.body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+      if (request.body.sessionId) lastValidation.target = { sessionId: request.body.sessionId };
       if (typeof overrides.mutateValidation === 'function') overrides.mutateValidation(lastValidation);
       sendJson(res, lastValidation);
       return;
@@ -333,7 +338,7 @@ test('live acceptance requires explicit expected build, installed-copy, and rece
 
 test('fresh healthy live acceptance authenticates validation and emits candidate-bound evidence', async () => {
   await useFixture({}, async fixture => {
-    const result = await runPowerShell(fixture.args, fixture.env);
+    const result = await runPowerShell([...fixture.args, '-ValidationSessionId', 'session-probe'], fixture.env);
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
     const output = JSON.parse(result.stdout);
     assert.equal(output.Passed, true);
@@ -346,6 +351,7 @@ test('fresh healthy live acceptance authenticates validation and emits candidate
     assert.ok(post, 'the live gate invokes POST /api/validate-config');
     assert.equal(post.headers['x-mc-token'], 'a'.repeat(48));
     assert.equal(post.headers.origin, new URL(fixture.args[1]).origin);
+    assert.deepEqual(post.body, { sessionId: 'session-probe' });
     assert.doesNotMatch(`${result.stdout}\n${result.stderr}`, new RegExp('a'.repeat(48)), 'token must never enter evidence output');
   });
 });

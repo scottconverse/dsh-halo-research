@@ -55,19 +55,12 @@ s=s[:start]+"""async function openDsh(){
 }
 """+s[end:]
 replace("  res.setHeader('Content-Security-Policy', \"frame-ancestors 'none'; base-uri 'none'; object-src 'none'\");\n  res.setHeader('X-Frame-Options', 'DENY');", "  res.setHeader('Content-Security-Policy', `frame-ancestors dsh-app://app${target.testFrameOrigin ? ' ' + target.testFrameOrigin : ''}; base-uri 'none'; object-src 'none'`);")
-# Validate against the current Desktop host, never launch a second Web host.
-start=s.index("        if (!fs.existsSync(DSH_BIN)) throw new Error('installed DSH validator")
-end=s.index('        const fingerprintAfter = configurationFingerprint();',start)
-s=s[:start]+"""        await dshRpc('settings/describe', {});
-        const computed = computeSettings(fs.readFileSync(PROFILE_FILE, 'utf8'));
-        const warnings = [...computed.refusals];
-"""+s[end:]
+# Validation uses the already-bound host through the common dshRpc adapter.
 s=s.replace('const modelRecovery = state.modelRecovery || recoveryState();', 'const modelRecovery = {...(state.modelRecovery || recoveryState()), observeOnly: true};')
 s=s.replace("mr.monitorError||(!mr.dshUp", "mr.monitorError||(mr.observeOnly?'observe only (automatic recovery remains with Web)':!mr.dshUp")
 s=s.replace("'Web host'", "'Desktop host'").replace('Web host is unavailable', 'Desktop host is unavailable')
 s=s.replace('Open DSH in Chrome', 'Open Desktop')
 s=s.replace('written to the Web profile', 'written to the Desktop profile')
-s=s.replace('running &mdash; this dumps the full config, can take up to 2 minutes&hellip;', 'checking the current Desktop host and editable profile&hellip;')
 s=s.replace('HALO Mission Control', 'HALO Desktop Mission Control')
 s=s.replace('The values Web DSH actually uses.', 'The values Desktop DSH actually uses.')
 s=s.replace('profiles/web/cordis.patch.yml', 'profiles/desktop/cordis.patch.yml')
@@ -107,7 +100,7 @@ s=s[:start]+"""export async function startDesktopDashboard(bridge) {
   };
 }
 """
-dest.write_text(s,encoding='utf-8')
-receipt={'source':str(source),'sourceSha256':hashlib.sha256(source.read_bytes()).hexdigest(),'candidate':str(dest),'candidateSha256':hashlib.sha256(dest.read_bytes()).hexdigest(),'sharedWebSourceChanged':False,'method':'Reuse complete Web dashboard; adapt current Desktop host transport, paths, framing and owned lifecycle. No automatic model recovery.'}
+dest.write_text(s,encoding='utf-8',newline='\n')
+receipt={'source':source.relative_to(repo).as_posix(),'sourceSha256':hashlib.sha256(source.read_text(encoding='utf-8-sig').encode()).hexdigest(),'candidate':dest.relative_to(repo).as_posix(),'candidateSha256':hashlib.sha256(dest.read_bytes()).hexdigest(),'sharedWebSourceChanged':False,'method':'Reuse complete Web dashboard; adapt current Desktop host transport, paths, framing and owned lifecycle. No automatic model recovery.'}
 (repo/'stack/desktop-mission-control/web-provenance.json').write_text(json.dumps(receipt,indent=2))
 print(json.dumps(receipt,indent=2))

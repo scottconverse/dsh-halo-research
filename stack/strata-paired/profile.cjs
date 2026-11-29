@@ -12,6 +12,7 @@ const policy = pathToFileURL(path.join(__dirname, 'delegation-policy.mjs')).href
 const autoStart = pathToFileURL(path.join(__dirname, 'autostart.mjs')).href;
 const provider = {
   displayName: 'Strata 5070 Ti',
+  streamIdleTimeoutMs: 600000,
   apiKeyEnv: 'STRATA_LOCAL_API_KEY',
   api: 'openai-completions',
   baseURL: 'http://127.0.0.1:8082/v1',

@@ -6,3 +6,5 @@ autoInstallPeers: false
 
 patchedDependencies:
   dsh-xai@0.1.0: patches/dsh-xai@0.1.0.patch
+  dsh-activity-view@0.1.0: patches/dsh-activity-view@0.1.0.patch
+  dsh-session-tabs@0.1.0: patches/dsh-session-tabs@0.1.0.patch

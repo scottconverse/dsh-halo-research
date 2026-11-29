@@ -56,6 +56,10 @@ export function profile(root, components, host = 'web') {
       ollamaOnly: true, ollamaOrigin: `http://127.0.0.1:${components.ports.ollama}`,
       version: components.dsh,
     }});
+  if (host === 'desktop') inserted.push({
+    id: 'desktop-goal-stop',
+    name: file('stack/desktop-goal-stop/index.mjs'),
+  });
   // Desktop's official host assigns an ephemeral authenticated listener.
   // A literal webserver port would override that and collide with Web.
   return host === 'desktop' ? rows.filter(row => !['webserver', 'web-runtime'].includes(row.id)) : rows;

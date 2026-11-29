@@ -67,3 +67,14 @@ test('Desktop availability probes its current port once without self recursion',
   assert.equal(calls,1);
   assert.equal(await invoke({signal:{aborted:true}},'http://127.0.0.1:54321',()=>{throw Error('aborted bridge must not probe');}),false);
 });
+
+test('Desktop uses the same active-session validation and UI as Web', () => {
+  for (const [start, end] of [
+    ['function validationSession(', '// The whitelist IS the write policy'],
+    ['async function validateConfig(){', 'async function loadMemoryGraph(){'],
+    ["    if (req.method === 'POST' && url.pathname === '/api/validate-config') {",
+      "    if (req.method === 'POST' && url.pathname === '/api/action/load-model') {"],
+  ]) {
+    assert.equal(between(native, start, end), between(web, start, end));
+  }
+});

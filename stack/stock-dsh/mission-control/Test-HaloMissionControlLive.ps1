@@ -3,6 +3,8 @@
 [CmdletBinding()]
 param(
     [string] $BaseUri = 'http://127.0.0.1:3090',
+    [ValidatePattern('\Asession-[a-zA-Z0-9-]+\z')]
+    [string] $ValidationSessionId,
     [Parameter(Mandatory)]
     [ValidatePattern('(?i)\A[0-9a-f]{64}\z')]
     [string] $ExpectedSourceSha256,
@@ -130,9 +132,10 @@ function Get-Api([string] $Path) {
     catch { throw "Mission Control GET $Path returned invalid JSON; response text is suppressed." }
 }
 
-function Invoke-ValidationRequest([hashtable] $Headers) {
+function Invoke-ValidationRequest([hashtable] $Headers, [string] $SessionId) {
     try {
-        return Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($BaseUri + '/api/validate-config') -Headers $Headers -TimeoutSec 320 -MaximumRedirection 0 -SkipHttpErrorCheck
+        $body = if ($SessionId) { @{ sessionId = $SessionId } | ConvertTo-Json -Compress } else { '{}' }
+        return Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($BaseUri + '/api/validate-config') -Headers $Headers -ContentType 'application/json' -Body $body -TimeoutSec 320 -MaximumRedirection 0 -SkipHttpErrorCheck
     } catch {
         # Response bodies and transport errors can echo the supplied action token.
         # Preserve failure without emitting untrusted text or request headers.
@@ -311,7 +314,7 @@ $validationStartedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 $validationResponse = Invoke-ValidationRequest @{
     'x-mc-token' = $actionToken
     'Origin' = $origin
-}
+} $ValidationSessionId
 $validationFinishedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 Add-Check 'HTTP POST /api/validate-config' ($validationResponse.StatusCode -eq 200) "status=$($validationResponse.StatusCode)"
 $validationCache = [string] $validationResponse.Headers['Cache-Control']
@@ -324,6 +327,9 @@ try {
     throw 'POST /api/validate-config returned invalid JSON; response text is suppressed.'
 }
 Add-Check 'Live configuration validation passed' (Test-JsonTrue $validation.ok) "warnings=$(@($validation.warnings) -join '; ')"
+if ($ValidationSessionId) {
+    Add-Check 'Validation checked the requested session' ($validation.target.sessionId -ceq $ValidationSessionId) 'The returned session must match -ValidationSessionId.'
+}
 Add-Check 'Live configuration validation has no warnings' (@($validation.warnings).Count -eq 0) "warnings=$(@($validation.warnings) -join '; ')"
 Assert-NumericFields 'Live validation' $validation @('when') -Integer
 $validationWhen = if ($null -ne $validation.when) { [int64] $validation.when } else { 0 }
