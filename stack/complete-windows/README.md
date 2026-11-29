@@ -1,15 +1,19 @@
-# Complete DSH for Windows — installer 0.1.6
+# Complete DSH for Windows — installer 0.1.7
 
-**Installer 0.1.6** pins Web and the official Desktop to **DSH 0.2.2-rc.5**, retains the seven-tab embedded Desktop Mission Control panel, and includes the paired Strata presets, opt-in lead-only Browse, and opt-in TownReporter document triage. Web retains its browser dashboard. Each host uses its own authenticated
+**Installer 0.1.7** pins Web and the official Desktop to **DSH 0.2.2-rc.5**, retains the seven-tab embedded Desktop Mission Control panel, and includes the paired Strata presets, opt-in lead-only Browse, and opt-in TownReporter document triage. Web retains its browser dashboard. Each host uses its own authenticated
 connection, profile and dashboard state; private ports avoid the existing Halo
 installation. Installation never pulls or invokes a model.
 
 Web's global **New Session** uses the registered Default workspace or opens the folder chooser. Sessions started from a specific project retain that folder. The Desktop package uses the stock workspace client and has no stale Verdict command registration.
 
-Download the [Windows installer 0.1.6](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.21/DSH-Complete-Windows-0.1.6.zip) and [checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.21/DSH-Complete-Windows-0.1.6.zip.sha256), or build it from source:
+Mission Control’s **Validate config** checks an eligible Strata session. Select the session explicitly to validate an idle session or to choose among multiple active sessions. The check runs without inference. The shipped Strata presets use a 10-minute stream idle timeout and a compaction ratio of at most 4:1.
+
+Desktop Pause and Stop also cancel jobs owned by that session. Jobs canceled this way do not wake the agent for a follow-up turn. The opt-in Activity View and Session Tabs carry the right-click and double-click rename fixes.
+
+Download the [Windows installer 0.1.7](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.22/DSH-Complete-Windows-0.1.7.zip) and [checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.22/DSH-Complete-Windows-0.1.7.zip.sha256), or build it from source:
 
 ```powershell
-node stack/complete-windows/build.mjs --output C:/DSH-bundles/DSH-Complete-Windows-0.1.6
+node stack/complete-windows/build.mjs --output C:/DSH-bundles/DSH-Complete-Windows-0.1.7
 # In that new bundle folder, on the destination Windows x64 machine:
 .\Install-DSH.cmd
 ```
@@ -26,13 +30,22 @@ portable-cloud installer available.
 
 ## Install on the destination PC
 
-Verify the installer 0.1.6 ZIP against its published SHA-256 checksum. Extract it into a new folder and run the following command.
+Verify the installer 0.1.7 ZIP against its published SHA-256 checksum. Extract it into a new folder and run the following command.
 
 ```powershell
 .\Install-DSH.cmd
 # Optional short, new destination under LOCALAPPDATA:
-.\Install-DSH.cmd -Destination "$env:LOCALAPPDATA\D016"
+.\Install-DSH.cmd -Destination "$env:LOCALAPPDATA\D017"
+# Optional patched Desktop Activity View and Session Tabs:
+.\Install-DSH.cmd -Destination "$env:LOCALAPPDATA\D017" -DesktopRenamePlugins
 ```
+
+The default install keeps the stock Desktop sidebar and tabs. With
+`-DesktopRenamePlugins`, the installer uses the bundled pnpm and frozen
+dependencies to add the two patched plugins to the new Desktop profile. The
+same switch is required when resuming this opt-in setup. In Activity View or
+Session Tabs, right-click a session and choose **Rename session**, or double-click
+the title.
 
 Existing or partial installations are not upgraded in place. A different bundle
 version cannot resume an older installation. Keep old working installations and
@@ -45,7 +58,7 @@ to resume. Do not copy a different installer version over a partial setup.
 If the Redlib build stops with MSBuild `FileTracker : error FTK1011` on a deeply
 nested file path, keep the partial folder and its logs. Run the same verified
 bundle again with a short, unused destination under `%LOCALAPPDATA%`, such as
-`D016` above. Start a new install for this workaround. The installer’s resume
+`D017` above. Start a new install for this workaround. The installer’s resume
 receipt belongs to the original destination.
 
 The published 0.1.4 ZIP installed successfully on a Windows 11 PC with an
@@ -124,6 +137,12 @@ profiles are copied into the bundle. Claude/Codex CLI accounts are separate
 from the Ollama model gateway; their configuration homes are `data/claude` and
 `data/codex`, so these flows do not replace an existing CLI profile. Availability and usage limits belong to those
 accounts. Using a delegation tool still requires task authorization.
+
+After Claude sign-in, the **Claude Code — signed-in CLI** entry in the Web and Desktop
+model pickers offers Opus 5.5, Sonnet 5.5, Haiku 4.5 and Haiku 5.5. This is a direct
+Claude chat route, separate from the Claude delegation preset. It uses the same
+private `data/claude` sign-in and Claude's normal permissions. The default chat model
+stays DeepSeek 1017 at Low effort. Model access depends on your Claude subscription.
 
 Register DeepSeek cloud and download only the local models you want:
 

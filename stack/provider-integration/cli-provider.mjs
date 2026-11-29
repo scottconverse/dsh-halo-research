@@ -128,8 +128,11 @@ export const name='halo-dev-native-cli-provider';
 export const inject=['llm','sessions','webServer'];
 export async function apply(ctx,config={}) {
   const {runNativeCli,findNativeCli}=await import('./cli-runtime.mjs');
+  const installerClaude = config.claudeConfigDir !== undefined;
   let codexMetadata=[];
-  try{codexMetadata=JSON.parse(fs.readFileSync(path.join(process.env.USERPROFILE,'.codex/models_cache.json'),'utf8')).models;}catch{/* Advisory catalog only; custom IDs still dispatch unchanged. */}
+  if (!installerClaude) {
+    try{codexMetadata=JSON.parse(fs.readFileSync(path.join(process.env.USERPROFILE,'.codex/models_cache.json'),'utf8')).models;}catch{/* Advisory catalog only; custom IDs still dispatch unchanged. */}
+  }
   const codexModels=config.codexModels??codexMetadata.filter(m=>m.visibility==='list').map(m=>m.slug);
   const observedContexts=new Map();
   const records=new Map();
@@ -143,9 +146,13 @@ export async function apply(ctx,config={}) {
   const dir=config.dataRoot?path.join(path.resolve(config.dataRoot),'receipts'):path.join(root,'.runtime/evidence/cli');
   const continuity=new NativeContinuity(config.dataRoot?path.join(path.resolve(config.dataRoot),'threads'):path.join(root,'.runtime/native-threads'));
   if(fs.existsSync(dir))for(const file of fs.readdirSync(dir).filter(f=>f.endsWith('.json')).sort())try{const record=JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));observe(record);records.set(file,record);}catch{/* Malformed historical receipt does not invent metadata. */}
-  ctx.webServer.register({kind:'exact',path:'/halo-dev/cli-metrics',handler:metricsHandler(records)});
-  const adapter=new NativeCliAdapter({run:runNativeCli,find:findNativeCli,continuity,codexModels,codexMetadata,claudeModels:config.claudeModels,claudeMetadata:config.claudeMetadata,observedContexts,cwdFor:id=>id?ctx.sessions.get(id)?.header.cwd:undefined,receipt:record=>{
+  if (!installerClaude) ctx.webServer.register({kind:'exact',path:'/halo-dev/cli-metrics',handler:metricsHandler(records)});
+  const run = installerClaude ? options => runNativeCli({...options, claudeConfigDir:config.claudeConfigDir}) : runNativeCli;
+  const find = provider => findNativeCli(provider, config.claudeExecutable && fs.existsSync(config.claudeExecutable) ? {
+    env: {...process.env, CLAUDE_CLI_PATH:config.claudeExecutable},
+  } : undefined);
+  const adapter=new NativeCliAdapter({run,find,continuity,codexModels,codexMetadata,claudeModels:config.claudeModels,claudeMetadata:config.claudeMetadata,observedContexts,cwdFor:id=>id?ctx.sessions.get(id)?.header.cwd:undefined,receipt:record=>{
     observe(record);fs.mkdirSync(dir,{recursive:true});const file=`${Date.now()}-${randomUUID()}.json`;fs.writeFileSync(path.join(dir,file),JSON.stringify(record,null,2));records.set(file,record);
   }});
-  ctx.llm.registerAdapter(['claude-cli','codex-cli'],adapter);
+  ctx.llm.registerAdapter(installerClaude ? ['claude-cli'] : ['claude-cli','codex-cli'],adapter);
 }
