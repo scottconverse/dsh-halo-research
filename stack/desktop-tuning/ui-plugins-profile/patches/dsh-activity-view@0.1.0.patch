@@ -1,0 +1,39 @@
+diff --git a/client/client.js b/client/client.js
+--- a/client/client.js
++++ b/client/client.js
+@@ -431,6 +431,7 @@
+ 
+     function ActivityRow({ row, now, current }) {
+       const state = leadState(row)
++      const target = { kind: 'session', value: { sessionId: row.id, displayTitle: row.session.displayTitle } }
+       return h(
+         'button',
+         {
+@@ -439,7 +440,26 @@
+           'aria-selected': row.id === current,
+           className: 'dsav-row',
+           title: row.session.displayTitle,
+-          onClick: () => runtime.get('uiWorkspace')?.openSession(row.id)
++          onClick: () => runtime.get('uiWorkspace')?.openSession(row.id),
++          onContextMenu: (event) => {
++            const menus = runtime.get('contextMenus')
++            if (row.session.blank || !menus) return
++            event.preventDefault()
++            event.stopPropagation()
++            menus.open(target, { x: event.clientX, y: event.clientY })
++          },
++          onDoubleClick: async (event) => {
++            const menus = runtime.get('contextMenus')
++            if (row.session.blank || !menus) return
++            event.stopPropagation()
++            const resolution = menus.resolve(target)
++            try {
++              await resolution.ready
++              resolution.select('session.rename/rename')
++            } finally {
++              resolution.dispose()
++            }
++          }
+         },
+         h('span', { className: 'dsav-slot' }, state ? h(primitives.StateDot, { state }) : null),
+         h('span', { className: 'dsav-title' }, row.session.displayTitle),

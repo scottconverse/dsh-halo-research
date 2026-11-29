@@ -33,6 +33,7 @@ export function build(output) {
   for (const name of ['index.mjs','client.js','dashboard.mjs','package.json','cordis.patch.yml']) {
     add(path.join(stack,'desktop-mission-control',name), `stack/desktop-mission-control/${name}`, name === 'client.js' ? source => source.replace("const ORIGIN = 'http://127.0.0.1:3091';", `const ORIGIN = 'http://127.0.0.1:${components.ports.desktopMissionControl}';`) : undefined);
   }
+  add(path.join(stack, 'desktop-goal-stop/index.mjs'), 'stack/desktop-goal-stop/index.mjs');
   const strataPorts = { 8081: components.ports.strataFull, 8082: components.ports.strataWorker, 8083: components.ports.strataCapped };
   for (const name of ['autostart.mjs', 'halo.py', 'worker.py', 'remote.py', 'windows_memory.py', 'prefetch_halo_experts.py', 'settings.py',
     'settings.example.json', 'halo-capped.example.json', 'worker-launch.example.json', 'delegation-policy.mjs']) {

@@ -1,0 +1,122 @@
+diff --git a/lib/client.js b/lib/client.js
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -508,6 +508,10 @@
+ 				title,
+ 				onMouseEnter: () => setHover(true),
+ 				onMouseLeave: () => setHover(false),
++				onDoubleClick: (event) => {
++					if (event.target.closest("button, input")) return;
++					props.onRenameStart?.();
++				},
+ 				onContextMenu: (event) => {
+ 					/* Suppress the browser menu; the tab menu is ours. */
+ 					event.preventDefault();
+@@ -924,6 +928,7 @@
+ 					closable: closableFor(tab.id),
+ 					renaming: renaming === tab.id,
+ 					onSelect: () => props.open(tab.id),
++					onRenameStart: () => setRenaming(tab.id),
+ 					onRenameCommit: (title) => commitRename(tab.id, title),
+ 					onRenameCancel: () => setRenaming(void 0),
+ 					onContextMenu: (x, y) => {
+@@ -1107,21 +1112,20 @@
+ 				if (typeof navigation.openSession !== "function") return;
+ 				navigation.openSession(id);
+ 			};
+-			/*
+-			 * Renaming goes through the sessions service, whose `rename(sessionId, title)`
+-			 * updates the title projection the strip already reads. Looked up per call and
+-			 * guarded for the same reason as navigation: a profile without the service must
+-			 * cost a click, not a fiber.
+-			 */
+-			const rename = (id, title) => {
++			// Open and retain the session through the same API as the native sidebar.
++			const rename = async (id, title) => {
+ 				const sessions = ctx.get("sessions");
+-				if (sessions === void 0 || sessions === null) return;
+-				if (typeof sessions.rename !== "function") return;
+-				const result = sessions.rename(id, title);
+-				if (result === void 0 || result === null) return;
+-				if (typeof result.catch === "function") result.catch((reason) => {
+-					console.warn("session-tabs: rename was refused:", reason);
+-				});
++				if (sessions == null || typeof sessions.using !== "function") return;
++				try {
++					const result = await sessions.using(
++						id,
++						{ source: "workspaceOperation" },
++						(reference) => reference.binding.session.rename(title)
++					);
++					if (!result.ok) console.warn("session-tabs: rename was refused:", result.error.message);
++				} catch (error) {
++					console.warn("session-tabs: rename failed:", error);
++				}
+ 			};
+ 			ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
+ 				name: "conversation.input.dock",
+diff --git a/verify.mjs b/verify.mjs
+--- a/verify.mjs
++++ b/verify.mjs
+@@ -954,9 +954,6 @@
+ }
+ 
+ // ---- 3j. renaming goes through the sessions service ----
+-// `sessions.rename(sessionId, title)` is the service call the sidebar's own rename
+-// dialog ends at; a plugin cannot raise that dialog (its request store is plugin
+-// state), so the strip calls the same API behind its inline editor.
+ {
+ 	const seatComponent = (get) => {
+ 		const register = [];
+@@ -977,22 +974,29 @@
+ 
+ 	const renamed = [];
+ 	const seat = seatComponent((name) => name === "sessions" ? {
+-		rename: (id, title) => {
+-			renamed.push([id, title]);
+-			return Promise.resolve();
++		using: (id, options, callback) => {
++			assertEqual(options.source, "workspaceOperation", "rename must retain a workspace-operation reference");
++			return callback({ binding: { session: { rename(title) {
++				renamed.push([id, title]);
++				return { ok: true };
++			} } } });
+ 		}
+ 	} : void 0)({ sessionId: "a" });
+-	assert(typeof seat.props.rename === "function", "the seat must carry the rename action");
+-	seat.props.rename("b", "New name");
+-	assertEqual(renamed, [["b", "New name"]], "renaming must call sessions.rename(sessionId, title)");
+-
+-	// A refused rename is caught and reported, never thrown out of a click handler.
+-	const caught = [];
+-	const refusing = seatComponent((name) => name === "sessions" ? {
+-		rename: () => ({ catch: (handler) => caught.push(typeof handler) })
+-	} : void 0)({ sessionId: "a" });
+-	refusing.props.rename("b", "New name");
+-	assertEqual(caught, ["function"], "a refused rename must be caught, not surfaced");
++	await seat.props.rename("b", "New name");
++	assertEqual(renamed, [["b", "New name"]], "rename must call the current session's supported API");
++
++	const warnings = [];
++	const warn = console.warn;
++	console.warn = (...args) => warnings.push(args);
++	try {
++		const refusing = seatComponent((name) => name === "sessions" ? {
++			using: () => ({ ok: false, error: { message: "access denied" } })
++		} : void 0)({ sessionId: "a" });
++		await refusing.props.rename("b", "New name");
++		assertEqual(warnings[0]?.[1], "access denied", "a typed refusal must be reported");
++	} finally {
++		console.warn = warn;
++	}
+ 
+ 	// A profile without the sessions service costs the rename, not the strip.
+ 	const missing = seatComponent(() => void 0)({ sessionId: "a" });
+@@ -1184,6 +1188,6 @@
+ 
+ if (process.exitCode === void 0) {
+ 	console.log(
+-		`ok: recycle rule + full-order memory (no rotation) + sideways strip + chip labels + wheel mapping + inline parity + ${DOCK_SLOT} registration (list id ${DOCK_ID}) + top-row anchoring (dock fallback) + bulk closes + context menu (rename via sessions.rename) + fixed-width chips + reserved close slot (own hover) + chip navigation + close renders + dismissal memory (remount + reload persisted) verified`
++		`ok: recycle rule + full-order memory (no rotation) + sideways strip + chip labels + wheel mapping + inline parity + ${DOCK_SLOT} registration (list id ${DOCK_ID}) + top-row anchoring (dock fallback) + bulk closes + context menu (rename via retained session) + fixed-width chips + reserved close slot (own hover) + chip navigation + close renders + dismissal memory (remount + reload persisted) verified`
+ 	);
+ }

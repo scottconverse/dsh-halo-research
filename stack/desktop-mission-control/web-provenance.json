@@ -1,8 +1,8 @@
 {
-  "source": "C:\\Users\\scott\\Documents\\Codex\\2026-11-12\\files-pasted-by-the-user-take\\work\\repo-publication\\stack\\stock-dsh\\mission-control\\mission-control.mjs",
-  "sourceSha256": "7d2f3e79d0500ef84d224df42d60e5e9176962bba8128d3efb0b07bb1ab5b374",
-  "candidate": "C:\\Users\\scott\\Documents\\Codex\\2026-11-12\\files-pasted-by-the-user-take\\work\\repo-publication\\stack\\desktop-mission-control\\dashboard.mjs",
-  "candidateSha256": "a7a414230e415388f3c00b73ddf4a912063be77d7b092a9cfeb2e1b0f4431f02",
+  "source": "stack/stock-dsh/mission-control/mission-control.mjs",
+  "sourceSha256": "5eafbf81dcc591fe5b6b30a6159e365195ae4b13655f6bfdf209b66c493abf6b",
+  "candidate": "stack/desktop-mission-control/dashboard.mjs",
+  "candidateSha256": "0b685cfe86b3aa270ad6cff3e6f07216012b6a377ee329940041bfaeeb2c1b33",
   "sharedWebSourceChanged": false,
   "method": "Reuse complete Web dashboard; adapt current Desktop host transport, paths, framing and owned lifecycle. No automatic model recovery."
 }

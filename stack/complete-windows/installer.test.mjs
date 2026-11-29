@@ -91,12 +91,19 @@ test('current hosts and embedded Desktop dashboard are pinned and bundled with p
   assert.equal(panel.config.ollamaOnly,true);
   assert.equal(panel.config.ollamaOrigin,'http://127.0.0.1:11435');
   assert(!profile(root,components,'web').find(row=>row.insert).insert.some(row=>row.id==='desktop-mission-control'));
+  const goalStop = desktop.filter(row => row.id === 'desktop-goal-stop');
+  assert.deepEqual(goalStop, [{id: 'desktop-goal-stop',
+    name: pathToFileURL(path.join(root, 'stack/desktop-goal-stop/index.mjs')).href}]);
+  assert(!profile(root,components,'web').find(row=>row.insert).insert.some(row=>row.id==='desktop-goal-stop'));
   assert.equal(new Set(Object.values(components.ports)).size,Object.values(components.ports).length);
   for(const port of [3080,3090,3091,9200,18080])assert(!Object.values(components.ports).includes(port));
   const parent=fs.mkdtempSync(path.join(os.tmpdir(),'dsh-embedded-'));
   try{
     const output=path.join(parent,'bundle');build(output);const manifest=verifyBundle(output);
     for(const name of ['index.mjs','client.js','dashboard.mjs','package.json','cordis.patch.yml'])assert(manifest.files.some(row=>row.path==='stack/desktop-mission-control/'+name));
+    const goalModule = manifest.files.find(row => row.path === 'stack/desktop-goal-stop/index.mjs');
+    assert.ok(goalModule);
+    assert.equal(goalModule.sha256, digest(path.resolve(source, '../desktop-goal-stop/index.mjs')));
     assert(manifest.files.some(row=>row.path==='stack/complete-windows/web-runtime.mjs'));
     for (const name of ['preset-sync.mjs', 'web-connection-guard.mjs', 'output-budget-patch.mjs', 'adapter-integrity-patch.mjs', 'ollama-timeout-fetch.mjs', 'web-fetch-evidence-patch.mjs', 'interrupted-command-recovery-patch.mjs']) {
       const row = manifest.files.find(file => file.path === 'stack/stock-dsh/' + name);

@@ -248,7 +248,7 @@ function dataContractFunctions() {
   assert.notEqual(end, -1, 'data contract end marker is present');
   assert.ok(end > start, 'data contract markers are ordered');
   const body = source.slice(start + startMark.length, end);
-  return new Function('fs', 'path', `${body}\nreturn { parseMemoryFile, selectNewestLogFile, selectDecodeObservation, describeValidationFreshness, parseValidationDiagnostics, describeRouteRuntime, normalizeHistoryRow, pruneHistoryLines, parseGpuCounterOutput, describeFileFreshness, downsampleHistoryRows, summarizeStalledSessions, sessionActivityState, describeCacheState, describeMuxState, readSnapshotCadence, selectLatestCompletedSession: typeof selectLatestCompletedSession === 'function' ? selectLatestCompletedSession : undefined, resolveExactResidentRole: typeof resolveExactResidentRole === 'function' ? resolveExactResidentRole : undefined, modelStateMatches: typeof modelStateMatches === 'function' ? modelStateMatches : undefined };`)(fs, path);
+  return new Function('fs', 'path', `${body}\nreturn { parseMemoryFile, selectNewestLogFile, selectDecodeObservation, describeValidationFreshness, describeRouteRuntime, normalizeHistoryRow, pruneHistoryLines, parseGpuCounterOutput, describeFileFreshness, downsampleHistoryRows, summarizeStalledSessions, sessionActivityState, describeCacheState, describeMuxState, readSnapshotCadence, selectLatestCompletedSession: typeof selectLatestCompletedSession === 'function' ? selectLatestCompletedSession : undefined, resolveExactResidentRole: typeof resolveExactResidentRole === 'function' ? resolveExactResidentRole : undefined, modelStateMatches: typeof modelStateMatches === 'function' ? modelStateMatches : undefined };`)(fs, path);
 }
 
 test('malformed memory JSON fails closed instead of reporting a healthy graph', () => {
@@ -666,17 +666,6 @@ test('role resolution refuses ambiguous identity matches and model state matchin
   assert.equal(modelStateMatches([], 'halo-worker', false), true);
 });
 
-test('validation diagnostics are anchored and deduplicated', () => {
-  const { parseValidationDiagnostics } = dataContractFunctions();
-  assert.deepEqual(parseValidationDiagnostics([
-    'failOnStartupError: false',
-    'WARNING: real warning',
-    'warning: real warning',
-    'prefix error should not match',
-    'ERROR - real error',
-  ].join('\n')), ['WARNING: real warning', 'ERROR - real error']);
-});
-
 test('stall summary covers the complete supplied inventory', () => {
   const { summarizeStalledSessions } = dataContractFunctions();
   const sessions = Array.from({ length: 20 }, (_, i) => ({ id: `s${i}`, stalled: i === 15, stalledMs: 700_000 }));
@@ -739,7 +728,9 @@ test('snapshot cadence comes from snapshot filenames, not copied file mtimes', (
 test('backend routes wire the data contracts and disable API caching', () => {
   assert.match(source, /parseMemoryFile\(MEMORY_FILE\)/);
   assert.match(source, /selectNewestLogFile\(LMSTUDIO_LOGS\)/);
-  assert.match(source, /parseValidationDiagnostics\(combined\)/);
+  assert.match(source, /validationSession\(await listSessionsApi\(\), sessionId\)/);
+  assert.match(source, /dshRpc\('agentPresets\/read', \{ agentPreset: sessionTarget.preset \}\)/);
+  assert.match(source, /validateSessionSettings\(profile, preset, sessionTarget\)/);
   assert.match(source, /summarizeStalledSessions\(sc\.sessions \|\| \[\]\)/);
   assert.match(source, /startsWith\('\/api\/'\).*cache-control.*no-store/);
   assert.match(source, /gpu\.ok \? gib\(gpu\.dedicatedBytes\) : null/);
@@ -812,4 +803,125 @@ test('Ollama remote metadata exempts only the matching cloud route from local re
   const local = describeRouteRuntime({ provider: 'ollama-local', runtime: 'ollama', model: 'qwen3.8:27b-q6_K' }, [], inventory);
   assert.equal(local.residencyApplicable, true);
   assert.match(local.warning, /not resident/);
+});
+
+function between(source, start, end) {
+  const first = source.indexOf(start);
+  const last = source.indexOf(end, first + start.length);
+  assert.ok(first >= 0 && last > first);
+  return source.slice(first, last);
+}
+
+test('config validation follows the active session and its model-specific compaction policy', async () => {
+  const helperSource = between(source, 'function validationSession(', '// The whitelist IS the write policy');
+  const routeSource = between(source, "    if (req.method === 'POST' && url.pathname === '/api/validate-config') {",
+    "    if (req.method === 'POST' && url.pathname === '/api/action/load-model') {");
+  const makeRoute = new Function('dependencies', helperSource + `
+    const { actionAuthorized, configurationFingerprint, dshRpc, fs, installedDshVersion,
+      listSessionsApi, readBody, requireFromStockDsh, writeState } = dependencies;
+    const PROFILE_FILE = 'fixture.json';
+    return async (req, res, url) => { ${routeSource} };
+  `);
+  const qwen = { sessionId: 'session-qwen', preset: 'local', claimsRunning: true,
+    provider: 'strata-local', model: 'qwen', nextSelection: { provider: 'ollama', model: 'deepseek' } };
+  const deepseek = { sessionId: 'session-deepseek', preset: 'local', claimsRunning: false,
+    provider: 'ollama', model: 'deepseek' };
+  const profile = [
+    { id: 'agent-default-model', config: { provider: 'ollama', model: 'deepseek' } },
+    { id: 'llm-pi-ai', config: { providers: {
+      'strata-local': { models: [{ id: 'qwen', contextWindow: 131072, maxTokens: 32768 }] },
+      ollama: { models: [{ id: 'deepseek', contextWindow: 1048576, maxTokens: 65536 }] },
+    } } },
+  ];
+  const config = { thresholdRatio: 0.7, retainRatio: 0.25, headroomTokens: 8192, maxTokens: 8192 };
+  const preset = [{ id: 'compaction', config: [{ id: 'compaction-basic', config }] }];
+  let sessions = [deepseek, qwen];
+  let result;
+  const route = makeRoute({
+    actionAuthorized: () => true, configurationFingerprint: () => 'fixture-hash',
+    dshRpc: async (method, args) => {
+      assert.equal(method, 'agentPresets/read');
+      assert.equal(args.agentPreset, 'local');
+      return { content: JSON.stringify(preset) };
+    },
+    fs: { readFileSync: () => JSON.stringify(profile) }, installedDshVersion: () => 'fixture',
+    listSessionsApi: async () => sessions, readBody: async req => req.body,
+    requireFromStockDsh: () => ({ parse: JSON.parse }), writeState: () => {},
+  });
+  const validate = async body => {
+    await route({ method: 'POST', body }, { writeHead: () => {}, end: data => { result = JSON.parse(data); } },
+      { pathname: '/api/validate-config' });
+    return result;
+  };
+  const before = await validate({});
+  assert.equal(before.target.provider, 'strata-local');
+  assert.equal(before.timeout, 300000);
+  assert.equal(before.compaction.ratio, 8);
+  assert.equal(before.warnings.length, 2);
+
+  profile[1].config.providers['strata-local'].streamIdleTimeoutMs = 600000;
+  config.modelPolicies = [{ provider: 'strata-local', model: 'qwen', retainRatio: 0.6 }];
+  const after = await validate({});
+  assert.equal(after.ok, true);
+  assert.equal(after.timeout, 600000);
+  assert.deepEqual(after.compaction, { trigger: 90112, retain: 58982, summary: 8192, ratio: 31130 / 8192 });
+  assert.equal((await validate({ sessionId: 'session-deepseek' })).target.provider, 'ollama');
+  assert.deepEqual((await validate({ sessionId: '../invalid' })).warnings, ['Invalid session identifier.']);
+  sessions = [{ ...deepseek, claimsRunning: true }, qwen];
+  assert.deepEqual((await validate({})).warnings, ['Choose the session to validate.']);
+  sessions = [];
+  assert.equal((await validate({})).ok, false);
+});
+
+test('Web validation authenticates only against its own configured loopback host', () => {
+  const helpers = between(source, 'function validDshLaunchUrl(value) {', 'async function openDshInChrome()');
+  const parse = new Function('fs', 'DSH_ORIGIN', 'DSH_STDOUT_LOG', 'CAPTURED_DSH_LAUNCH_URL',
+    helpers + 'return { validDshLaunchUrl, currentDshLaunchUrl };')({
+      readFileSync: () => 'http://127.0.0.1:3180/?token=isolated\\nhttp://127.0.0.1:3080/?token=other',
+    }, 'http://127.0.0.1:3180', 'fixture.log', null);
+  assert.equal(parse.currentDshLaunchUrl().searchParams.get('token'), 'isolated');
+  assert.equal(parse.validDshLaunchUrl('http://127.0.0.1:3080/?token=other'), null);
+  assert.equal(parse.validDshLaunchUrl('http://user:pass@127.0.0.1:3180/?token=other'), null);
+  assert.equal(parse.validDshLaunchUrl('http://example.com:3180/?token=other'), null);
+});
+
+test('session validation becomes stale when the recorded route or profile changes', () => {
+  const helpers = between(source, 'function validationSession(', '// The whitelist IS the write policy');
+  let fingerprint = 'profile-a';
+  const { sessionValidationFreshness } = new Function('describeValidationFreshness', 'configurationFingerprint',
+    helpers + 'return { sessionValidationFreshness };')(
+    dataContractFunctions().describeValidationFreshness, () => fingerprint);
+  const target = { sessionId: 'session-1', provider: 'strata-local', model: 'qwen', preset: 'local' };
+  const validation = { mode: 'session', target, fingerprint, when: Date.now() };
+  assert.equal(sessionValidationFreshness(validation, [target]).state, 'current');
+  assert.equal(sessionValidationFreshness(validation, [{ ...target, model: 'other' }]).reason, 'session route changed');
+  assert.equal(sessionValidationFreshness(validation, []).reason, 'session is no longer visible');
+  assert.equal(sessionValidationFreshness({ when: Date.now(), fingerprint }, [target]).reason, 'older check used the saved default');
+  fingerprint = 'profile-b';
+  assert.equal(sessionValidationFreshness(validation, [target]).state, 'stale');
+});
+
+test('portable Web and Desktop Strata routes validate within the compaction budget', async () => {
+  const { profile } = await import('../../../complete-windows/profile.mjs');
+  const components = JSON.parse(fs.readFileSync(new URL('../../../complete-windows/components.json', import.meta.url)));
+  const helpers = between(source, 'function validationSession(', '// The whitelist IS the write policy');
+  const validate = new Function(helpers + 'return validateSessionSettings;')();
+  for (const host of ['web', 'desktop']) {
+    const rows = profile(path.resolve('fixture'), components, host);
+    const presets = rows.flatMap(row => row.insert ?? []);
+    for (const [id, provider] of [
+      ['local-5070', 'strata-halo-auto'],
+      ['local-5070-browse', 'strata-halo-auto'],
+      ['local-5070-capped', 'strata-halo-capped'],
+      ['local-5070-capped-browse', 'strata-halo-capped'],
+      ['local-lean', 'strata-5070ti'],
+    ]) {
+      const preset = presets.find(row => row.config?.id === id);
+      assert.ok(preset, host + ' / ' + id);
+      const result = validate(rows, preset.config.plugins, { provider, model: 'qwen3.8-flash-next-iq3_s' });
+      assert.equal(result.timeout, 600000);
+      assert.deepEqual(result.warnings, [], host + ' / ' + id);
+      assert.ok(result.compaction.ratio <= 4, host + ' / ' + id);
+    }
+  }
 });

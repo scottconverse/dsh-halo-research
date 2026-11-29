@@ -15,6 +15,7 @@ export function addHaloPresets(rows, root, components, baseTools) {
     providers[id] = {
       displayName: { 'strata-halo-auto': 'Halo Strata (full memory)', 'strata-halo-capped': 'Halo Strata (32K capped)', 'strata-5070ti': 'Strata 5070 Ti' }[id],
       api: 'openai-completions',
+      streamIdleTimeoutMs: 600000,
       apiKeyEnv: 'DSH_COMPLETE_STRATA_TOKEN',
       baseURL: 'http://127.0.0.1:' + port + '/v1',
       models: [{
@@ -23,10 +24,14 @@ export function addHaloPresets(rows, root, components, baseTools) {
       }],
     };
   }
-  function boundedTools() {
+  function boundedTools(provider) {
     const tools = structuredClone(baseTools);
     const compaction = tools.find(row => row.id === 'compaction').config.find(row => row.id === 'compaction-basic');
-    compaction.config = { ...compaction.config, headroomTokens: 2048, maxTokens: 2048, modelPolicies: [] };
+    const full = provider === 'strata-halo-auto';
+    const headroomTokens = full ? 8192 : 2048;
+    compaction.config = { ...compaction.config, headroomTokens: 2048, maxTokens: 2048, modelPolicies: [
+      { provider, model, headroomTokens, maxTokens: headroomTokens, retainRatio: full ? 0.6 : 0.65 },
+    ] };
     return tools;
   }
   function preset(id, name, description, plugins) {
@@ -35,7 +40,7 @@ export function addHaloPresets(rows, root, components, baseTools) {
       config: { id, name, description, plugins },
     });
   }
-  preset('local-lean', 'Halo 5070 Ti worker tools', 'Worker tool set without Browse or its own delegation tool.', boundedTools());
+  preset('local-lean', 'Halo 5070 Ti worker tools', 'Worker tool set without Browse or its own delegation tool.', boundedTools('strata-5070ti'));
   const delegate = {
     id: 'tool-subagent', name: '@deepseek-ai/dsh-tool-subagent',
     config: {
@@ -52,7 +57,8 @@ export function addHaloPresets(rows, root, components, baseTools) {
     },
   };
   for (const [id, label] of [['local-5070', 'Halo + 5070 Ti'], ['local-5070-capped', 'Halo + 5070 Ti (32K capped)']]) {
-    const lead = [...boundedTools(), policy,
+    const provider = id === 'local-5070' ? 'strata-halo-auto' : 'strata-halo-capped';
+    const lead = [...boundedTools(provider), policy,
       { id: 'tool-subagent-control', name: '@deepseek-ai/dsh-tool-subagent-control' },
       structuredClone(delegate)];
     preset(id, label, 'Halo Strata lead with an on-demand 5070 Ti worker. Configure the separate Strata assets before sending a request.', lead);
