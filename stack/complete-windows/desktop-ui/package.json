@@ -1,0 +1,8 @@
+{
+  "name": "dsh-profile-desktop",
+  "private": true,
+  "dependencies": {
+    "dsh-activity-view": "github:vec715/dsh-activity-view#4f6140ad0ef5e9a04354639461ac63ac00e9c9b4",
+    "dsh-session-tabs": "github:rifkyazizf/dsh-session-tabs#f839aec07b276a94e79c44c7c33a22768e8ff022"
+  }
+}

@@ -45,6 +45,25 @@ test('Claude discovery supports Scoop and npm on PATH without executing shell wr
   assert.equal(findNativeCli('claude', {userHome, env:{Path:'D:\\node'}, exists:file=>file.endsWith('claude.cmd'), readDir:()=>[]}), null);
 });
 
+test('portable Claude uses the isolated sign-in directory and normal permissions', async () => {
+  const claudeConfigDir = 'C:\\DSH Complete\\data\\claude';
+  const h = harness(({ child, close }) => {
+    line(child, { type: 'result', subtype: 'success', is_error: false, result: 'fixture result' });
+    close();
+  });
+  const result = await runNativeCli({ ...options, claudeConfigDir, env: { claude_config_dir: 'C:\\personal', ANTHROPIC_API_KEY: 'fixture-only' } }, h);
+  assert.equal(result.ok, true);
+  const [call] = h.calls;
+  assert.equal(call.options.env.CLAUDE_CONFIG_DIR, claudeConfigDir);
+  assert.equal(call.options.env.claude_config_dir, undefined);
+  assert.equal(call.options.env.ANTHROPIC_API_KEY, undefined);
+  const permission = call.args.indexOf('--permission-mode');
+  assert(permission >= 0);
+  assert.equal(call.args[permission + 1], 'default');
+  assert(!call.args.includes('--dangerously-skip-permissions'));
+  assert.throws(() => nativeCliEnvironment({ userHome: options.userHome, claudeConfigDir: 'relative' }), /absolute Claude configuration directory/);
+});
+
 test('event timestamps and run duration use an injected monotonic clock',async()=>{
   let tick=10;
   const h=harness(({child,close})=>{tick=60;line(child,{type:'item.completed',item:{type:'agent_message',text:'ok'}});tick=90;line(child,{type:'turn.completed'});tick=110;close();});

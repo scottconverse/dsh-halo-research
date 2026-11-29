@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Destination = (Join-Path $env:LOCALAPPDATA 'DSH-Complete'), [switch]$Resume, [switch]$NoShortcuts)
+param([string]$Destination = (Join-Path $env:LOCALAPPDATA 'DSH-Complete'), [switch]$Resume, [switch]$NoShortcuts, [switch]$DesktopRenamePlugins)
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'Run Install-DSH.cmd to provision PowerShell 7, or use pwsh. No execution policy changes are made.' }
 $env:DSH_COMPLETE_PWSH=Join-Path $PSHOME 'pwsh.exe'
@@ -31,5 +31,6 @@ if (-not (Test-Path -LiteralPath $node)) {
 }
 $installerArgs=@('--dest',$Destination)
 if ($NoShortcuts) { $installerArgs+='--no-shortcuts' }
+if ($DesktopRenamePlugins) { $installerArgs+='--desktop-rename-plugins' }
 & $node (Join-Path $PSScriptRoot 'stack\complete-windows\install.mjs') @installerArgs
 if ($LASTEXITCODE -ne 0) { throw 'Setup incomplete. Retain this folder and its receipt; rerun with -Resume after resolving the recorded error.' }

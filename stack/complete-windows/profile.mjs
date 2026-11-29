@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { profile as cloudProfile, MODEL } from '../portable-cloud/profile.mjs';
 import { addHaloPresets } from './halo-presets.mjs';
-export function profile(root, components, host = 'web') {
+export function profile(root, components, host = 'web', { desktopRenamePlugins = false } = {}) {
   if (!['web', 'desktop'].includes(host)) throw Error('Unknown DSH host');
   const rows = cloudProfile(root, components.ports.web);
   const ollama = rows.find(row => row.id === 'llm-pi-ai').config.providers.ollama;
@@ -22,6 +22,20 @@ export function profile(root, components, host = 'web') {
     { id: 'complete-xerj', name: '@deepseek-ai/dsh-mcp-client', config: { serverName: 'xerj', transport: 'stdio', command: join(root, 'tools/node/node.exe'), args: [join(root, 'xerj-mcp.mjs')], toolCallTimeoutMs: 60000, failOnStartupError: false } },
     { id: 'complete-wigolo', name: '@deepseek-ai/dsh-mcp-client', config: { serverName: 'wigolo', transport: 'stdio', command: join(root, 'tools/node/node.exe'), args: [join(root, 'node_modules/wigolo/dist/index.js')], toolCallTimeoutMs: 60000, failOnStartupError: false } },
   );
+  const claudeEfforts = ['low', 'medium', 'high', 'xhigh', 'max'].map(effort => ({ effort }));
+  const claudeMetadata = [
+    { slug: 'claude-opus-5-5', display_name: 'Claude Opus 5.5', default_reasoning_level: 'medium', supported_reasoning_levels: claudeEfforts },
+    { slug: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5', default_reasoning_level: 'high', supported_reasoning_levels: claudeEfforts },
+    { slug: 'claude-haiku-4-5-20251001', display_name: 'Claude Haiku 4.5 - no effort control' },
+    { slug: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5' },
+  ];
+  inserted.push({ id: 'complete-native-claude', name: file('stack/provider-integration/cli-provider.mjs'), config: {
+    dataRoot: join(root, 'data/claude-native'),
+    claudeConfigDir: join(root, 'data/claude'),
+    claudeExecutable: join(root, 'node_modules/@anthropic-ai/claude-code/bin/claude.exe'),
+    claudeModels: claudeMetadata.map(model => model.slug),
+    claudeMetadata,
+  }});
   const tools = preset.config.plugins;
   inserted.push({ id: 'townreporter-clef', name: '@deepseek-ai/dsh-agent-preset', config: {
     id: 'townreporter-clef', name: 'TownReporter document triage',
@@ -60,6 +74,9 @@ export function profile(root, components, host = 'web') {
     id: 'desktop-goal-stop',
     name: file('stack/desktop-goal-stop/index.mjs'),
   });
+  if (host === 'desktop' && desktopRenamePlugins) {
+    inserted.push({ id: 'ui-session-tabs', name: 'dsh-session-tabs' });
+  }
   // Desktop's official host assigns an ephemeral authenticated listener.
   // A literal webserver port would override that and collide with Web.
   return host === 'desktop' ? rows.filter(row => !['webserver', 'web-runtime'].includes(row.id)) : rows;

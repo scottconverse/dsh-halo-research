@@ -10,6 +10,43 @@ import { inside, verifyBundle, download, digest } from './files.mjs';
 import { profile, MODEL } from './profile.mjs';
 const source = path.dirname(fileURLToPath(import.meta.url));
 const components = JSON.parse(fs.readFileSync(path.join(source, 'components.json')));
+
+test('both installer profiles activate the bundled native Claude picker independently of delegation', async () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-claude-bundle-'));
+  try {
+    const output = path.join(parent, 'bundle');
+    build(output);
+    const manifest = verifyBundle(output);
+    for (const name of ['cli-provider.mjs', 'cli-runtime.mjs', 'cli-metrics.mjs', 'native-continuity.mjs']) {
+      const relative = `stack/provider-integration/${name}`;
+      assert.equal(manifest.files.find(row => row.path === relative)?.sha256, digest(path.join(source, '../provider-integration', name)));
+    }
+    const expected = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-4-5-20251001', 'claude-haiku-5-5'];
+    for (const surface of ['web', 'desktop']) {
+      const rows = profile(output, components, surface);
+      assert.equal(rows.find(row => row.id === 'agent-default-model').config.model, MODEL);
+      const plugins = rows.find(row => row.insert).insert;
+      const native = plugins.find(row => row.id === 'complete-native-claude');
+      assert.equal(native.config.claudeConfigDir, plugins.find(row => row.id === 'complete-claude-code').config.env.CLAUDE_CONFIG_DIR);
+      assert.equal(native.config.claudeExecutable, path.join(output, 'node_modules/@anthropic-ai/claude-code/bin/claude.exe'));
+      assert.equal(native.config.dataRoot, path.join(output, 'data/claude-native'));
+      const plugin = await import(native.name);
+      let models;
+      await plugin.apply({llm: {registerAdapter: (providers, adapter) => {
+        assert.deepEqual(providers, ['claude-cli']);
+        models = adapter.listModels('claude-cli');
+      }}}, native.config);
+      const catalog = await models;
+      assert.deepEqual(catalog.map(model => model.id), expected);
+      assert.equal(catalog[0].reasoning.defaultEffort, 'medium');
+      assert.equal(catalog[1].reasoning.defaultEffort, 'high');
+      assert(catalog.slice(2).every(model => model.reasoning === undefined));
+    }
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
+
 test('new profiles isolate paths, preserve exact cloud Low and bound local contexts', () => {
   const root = path.resolve('C:/DSH installation with spaces');
   const rows = profile(root, components);
@@ -78,7 +115,7 @@ test('archive hashing handles multiple chunks and a partial final chunk', () => 
 
 test('current hosts and embedded Desktop dashboard are pinned and bundled with private ownership', () => {
   const runtime=JSON.parse(fs.readFileSync(path.join(source,'runtime-package.json')));
-  assert.equal(components.version,'0.1.6');
+  assert.equal(components.version,'0.1.7');
   assert.equal(components.dsh,'0.2.2-rc.5');
   assert.ok(components.desktop.url.endsWith('/stable/deepseek-harness-0.2.2-rc.5-win-x64.exe'));
   for(const [name,pin] of Object.entries(runtime.dependencies)) if(name.startsWith('@deepseek-ai/')) assert.equal(pin,components.dsh,name);
@@ -112,6 +149,32 @@ test('current hosts and embedded Desktop dashboard are pinned and bundled with p
     }
     assert(fs.readFileSync(path.join(output,'stack/desktop-mission-control/client.js'),'utf8').includes("const ORIGIN = 'http://127.0.0.1:3191'"));
   }finally{fs.rmSync(parent,{recursive:true,force:true});}
+});
+
+test('installer bundles the pinned Desktop rename opt-in and leaves both stock profiles unchanged by default', () => {
+  const root = path.resolve('C:/DSH optional rename');
+  const entries = (host, desktopRenamePlugins) => profile(root, components, host, { desktopRenamePlugins })
+    .find(row => row.insert).insert;
+  const tabs = rows => rows.filter(row => row.id === 'ui-session-tabs');
+  assert.deepEqual(tabs(entries('desktop', true)), [{ id: 'ui-session-tabs', name: 'dsh-session-tabs' }]);
+  assert.deepEqual(tabs(entries('desktop', false)), []);
+  assert.deepEqual(tabs(entries('web', true)), []);
+
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-desktop-rename-'));
+  try {
+    const output = path.join(parent, 'bundle');
+    build(output);
+    const expected = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml',
+      'patches/dsh-activity-view@0.1.0.patch', 'patches/dsh-session-tabs@0.1.0.patch'];
+    const prefix = 'stack/complete-windows/desktop-ui/';
+    const files = verifyBundle(output).files.filter(row => row.path.startsWith(prefix));
+    assert.deepEqual(files.map(row => row.path.slice(prefix.length)).sort(), expected.sort());
+    for (const row of files.filter(row => row.path.includes('/patches/'))) {
+      assert.equal(row.sha256, digest(path.resolve(source, '../desktop-tuning/ui-plugins-profile/patches', path.basename(row.path))));
+    }
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
 });
 
 test('Clef is scoped to the opt-in preset and bundled for the private Ollama service', () => {

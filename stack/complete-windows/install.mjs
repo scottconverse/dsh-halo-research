@@ -29,7 +29,7 @@ export function extractDesktop(archive, target, extract) {
   if (!exe) throw Error('Desktop executable missing after extraction');
   return exe;
 }
-export async function install(root, { noShortcuts = false } = {}) {
+export async function install(root, { noShortcuts = false, desktopRenamePlugins = false } = {}) {
   if (process.platform !== 'win32') throw Error('Windows x64 required');
   root = path.resolve(root);
   const owner = JSON.parse(fs.readFileSync(path.join(root, '.dsh-complete-owner.json'), 'utf8').replace(/^\uFEFF/, ''));
@@ -40,7 +40,9 @@ export async function install(root, { noShortcuts = false } = {}) {
   const receipt = fs.existsSync(receiptFile) ? JSON.parse(fs.readFileSync(receiptFile)) : { version: components.version, startedAt: new Date().toISOString(), steps: {}, modelCalls: 0, existingDshProfilesModified: false };
   const bundleHash = digest(path.join(source, 'bundle.json'));
   if (receipt.bundleHash && receipt.bundleHash !== bundleHash) throw Error('Resume candidate differs from the original bundle; use a new destination');
+  if (receipt.bundleHash && Boolean(receipt.desktopRenamePlugins) !== desktopRenamePlugins) throw Error('Resume with the original Desktop rename plugin choice');
   receipt.bundleHash = bundleHash;
+  receipt.desktopRenamePlugins = desktopRenamePlugins;
   const checkpoint = async (name, operation) => {
     if (receipt.steps[name]?.status === 'complete') return;
     receipt.status = 'installing'; receipt.currentStep = name; atomicJson(receiptFile, receipt);
@@ -113,17 +115,36 @@ export async function install(root, { noShortcuts = false } = {}) {
       for (const host of ['web', 'desktop']) {
         // Recovery mirrors validate and render each preset as a standalone YAML
         // document, so generated presets must not reference another preset's anchors.
-        const document = yaml.stringify(profile(root, components, host), { aliasDuplicateObjects: false });
+        const document = yaml.stringify(profile(root, components, host, { desktopRenamePlugins }), { aliasDuplicateObjects: false });
         const directory = path.join(root, 'home/profiles', host); fs.mkdirSync(directory, { recursive: true });
         const patch = path.join(directory, 'cordis.patch.yml');
         if (fs.existsSync(patch)) {
           if (fs.readFileSync(patch, 'utf8') !== document) throw Error('Refusing to replace an edited profile');
         } else fs.writeFileSync(patch, document);
-        atomicJson(path.join(directory, 'package.json'), { name: `dsh-profile-${host}`, private: true, dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'], patchReload: 'never' } } });
+        const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'];
+        const profilePackage = { name: `dsh-profile-${host}`, private: true, dsh: { profile: { bundles, patchReload: 'never' } } };
+        if (host === 'desktop' && desktopRenamePlugins) {
+          const inputs = path.join(root, 'stack/complete-windows/desktop-ui');
+          profilePackage.dependencies = JSON.parse(fs.readFileSync(path.join(inputs, 'package.json'), 'utf8')).dependencies;
+          bundles.push('dsh-activity-view');
+          for (const name of ['pnpm-lock.yaml', 'pnpm-workspace.yaml']) {
+            fs.copyFileSync(path.join(inputs, name), path.join(directory, name));
+          }
+          fs.cpSync(path.join(inputs, 'patches'), path.join(directory, 'patches'), { recursive: true });
+        }
+        atomicJson(path.join(directory, 'package.json'), profilePackage);
         fs.mkdirSync(path.join(root, `${host}-profile`), {recursive: true});
         fs.writeFileSync(path.join(root, `${host}-profile/cordis.patch.yml`), document);
       }
       atomicJson(path.join(root, 'complete.json'), { version: components.version, ports: components.ports, selectedModels: [], firstRun: true });
+    });
+    if (desktopRenamePlugins) await checkpoint('desktop-rename-plugins', async () => {
+      const descriptor = JSON.parse(fs.readFileSync(path.join(root, 'desktop.json'), 'utf8'));
+      const desktop = path.dirname(inside(root, descriptor.exe));
+      const pnpm = path.join(desktop, 'resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.mjs');
+      const directory = path.join(root, 'home/profiles/desktop');
+      run(node, [pnpm, 'install', '--frozen-lockfile', '--ignore-scripts', '--store-dir', path.join(root, 'cache/pnpm-desktop-ui')], directory, env);
+      return { installed: ['dsh-activity-view', 'dsh-session-tabs'], scriptsRan: false };
     });
     await checkpoint('web-runtime', async () => {
       const { prepareWebRuntime, syncWebPresets } = await import(pathToFileURL(path.join(root, 'stack/complete-windows/web-runtime.mjs')));
@@ -150,6 +171,9 @@ export async function install(root, { noShortcuts = false } = {}) {
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  if ((args.length !== 2 && (args.length !== 3 || args[2] !== '--no-shortcuts')) || args[0] !== '--dest') throw Error('Use Install-DSH.ps1');
-  install(args[1], { noShortcuts: args[2] === '--no-shortcuts' }).catch(error => { console.error(error.message); process.exitCode = 1; });
+  const flags = args.slice(2);
+  if (args[0] !== '--dest' || !args[1] || new Set(flags).size !== flags.length ||
+      flags.some(flag => !['--no-shortcuts', '--desktop-rename-plugins'].includes(flag))) throw Error('Use Install-DSH.ps1');
+  install(args[1], { noShortcuts: flags.includes('--no-shortcuts'), desktopRenamePlugins: flags.includes('--desktop-rename-plugins') })
+    .catch(error => { console.error(error.message); process.exitCode = 1; });
 }

@@ -1,0 +1,37 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: false
+  excludeLinksFromLockfile: false
+
+patchedDependencies:
+  dsh-activity-view@0.1.0: a2475e51a7216853933fbd37947055d06027cae73c1daaa10f335253d2c4e0c2
+  dsh-session-tabs@0.1.0: 588ceb0dc17836e7618b4369cb52f699e02203954a3949598a09cecae73a5f2c
+
+importers:
+
+  .:
+    dependencies:
+      dsh-activity-view:
+        specifier: github:vec715/dsh-activity-view#4f6140ad0ef5e9a04354639461ac63ac00e9c9b4
+        version: https://codeload.github.com/vec715/dsh-activity-view/tar.gz/4f6140ad0ef5e9a04354639461ac63ac00e9c9b4(patch_hash=a2475e51a7216853933fbd37947055d06027cae73c1daaa10f335253d2c4e0c2)
+      dsh-session-tabs:
+        specifier: github:rifkyazizf/dsh-session-tabs#f839aec07b276a94e79c44c7c33a22768e8ff022
+        version: https://codeload.github.com/rifkyazizf/dsh-session-tabs/tar.gz/f839aec07b276a94e79c44c7c33a22768e8ff022(patch_hash=588ceb0dc17836e7618b4369cb52f699e02203954a3949598a09cecae73a5f2c)
+
+packages:
+
+  dsh-activity-view@https://codeload.github.com/vec715/dsh-activity-view/tar.gz/4f6140ad0ef5e9a04354639461ac63ac00e9c9b4:
+    resolution: {gitHosted: true, integrity: sha512-Pmu75YTCBzYrTltIhQc634fqPs1jivEvvq0PnslEdKseBwacfsc0VcQrhGfoca1e1u5aJd6Bss/UrzVjkmMskA==, tarball: https://codeload.github.com/vec715/dsh-activity-view/tar.gz/4f6140ad0ef5e9a04354639461ac63ac00e9c9b4}
+    version: 0.1.0
+    engines: {node: '>=22'}
+
+  dsh-session-tabs@https://codeload.github.com/rifkyazizf/dsh-session-tabs/tar.gz/f839aec07b276a94e79c44c7c33a22768e8ff022:
+    resolution: {gitHosted: true, integrity: sha512-Avb2YlGaOQUtr+dacOku+/6rNar5bqLyWkAzfIGoi3a/X/eHZQD64phtVCIJkynRvIA2ar/lxjzUT1znu/ZTIA==, tarball: https://codeload.github.com/rifkyazizf/dsh-session-tabs/tar.gz/f839aec07b276a94e79c44c7c33a22768e8ff022}
+    version: 0.1.0
+
+snapshots:
+
+  dsh-activity-view@https://codeload.github.com/vec715/dsh-activity-view/tar.gz/4f6140ad0ef5e9a04354639461ac63ac00e9c9b4(patch_hash=a2475e51a7216853933fbd37947055d06027cae73c1daaa10f335253d2c4e0c2): {}
+
+  dsh-session-tabs@https://codeload.github.com/rifkyazizf/dsh-session-tabs/tar.gz/f839aec07b276a94e79c44c7c33a22768e8ff022(patch_hash=588ceb0dc17836e7618b4369cb52f699e02203954a3949598a09cecae73a5f2c): {}

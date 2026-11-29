@@ -52,8 +52,9 @@ export async function probeNativeCli(options, { spawnImpl = spawn } = {}) {
   });
 }
 
-export function nativeCliEnvironment({ env = process.env, userHome = env.USERPROFILE } = {}) {
+export function nativeCliEnvironment({ env = process.env, userHome = env.USERPROFILE, claudeConfigDir } = {}) {
   if (!userHome || !path.isAbsolute(userHome)) throw new Error('An absolute normal Windows userHome is required');
+  if (claudeConfigDir !== undefined && !path.isAbsolute(claudeConfigDir)) throw new Error('An absolute Claude configuration directory is required');
   const result = { ...env };
   // Windows environment keys are case insensitive. Do not accidentally retain a differently cased override.
   const remove = new Set([
@@ -63,7 +64,7 @@ export function nativeCliEnvironment({ env = process.env, userHome = env.USERPRO
     'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'
   ]);
   for (const key of Object.keys(result)) if (remove.has(key.toUpperCase())) delete result[key];
-  Object.assign(result, { HOME: userHome, USERPROFILE: userHome, CODEX_HOME: path.join(userHome, '.codex'), CLAUDE_CONFIG_DIR: path.join(userHome, '.claude') });
+  Object.assign(result, { HOME: userHome, USERPROFILE: userHome, CODEX_HOME: path.join(userHome, '.codex'), CLAUDE_CONFIG_DIR: claudeConfigDir ?? path.join(userHome, '.claude') });
   return result;
 }
 
@@ -99,7 +100,7 @@ export function findNativeCli(provider, { env = process.env, userHome = env.USER
   return candidates.find(file => file && path.isAbsolute(file) && /\.exe$/i.test(file) && exists(file)) ?? null;
 }
 
-function invocation({ provider, model, reasoningEffort, purpose = 'coding', persistent = false, resumeId, nativeSessionId }) {
+function invocation({ provider, model, reasoningEffort, purpose = 'coding', persistent = false, resumeId, nativeSessionId, claudeConfigDir }) {
   if (!providers.has(provider)) throw new Error(`Unsupported CLI provider: ${provider}`);
   if (!model || typeof model !== 'string') throw new Error('An explicit model is required');
   const auxiliary = purpose !== 'coding';
@@ -107,8 +108,11 @@ function invocation({ provider, model, reasoningEffort, purpose = 'coding', pers
   if (auxiliary && provider === 'codex') throw new Error('Codex auxiliary synthesis is unsupported: no verified tool-free native mode');
   for (const id of [resumeId, nativeSessionId]) if (id !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error('An exact native UUID is required');
   if (resumeId && !persistent) throw new Error('Resume requires persistence');
+  const claudePermissions = auxiliary
+    ? ['--tools', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--disable-slash-commands']
+    : claudeConfigDir ? ['--permission-mode', 'default'] : ['--dangerously-skip-permissions'];
   const args = provider === 'claude'
-    ? ['-p', '--model', model, '--output-format', 'stream-json', '--verbose', ...(!persistent ? ['--no-session-persistence'] : resumeId ? ['--resume', resumeId] : nativeSessionId ? ['--session-id', nativeSessionId] : []), ...(auxiliary ? ['--tools', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--disable-slash-commands'] : ['--dangerously-skip-permissions'])]
+    ? ['-p', '--model', model, '--output-format', 'stream-json', '--verbose', ...(!persistent ? ['--no-session-persistence'] : resumeId ? ['--resume', resumeId] : nativeSessionId ? ['--session-id', nativeSessionId] : []), ...claudePermissions]
     : ['exec', ...(resumeId ? ['resume', resumeId] : []), '--model', model, '--json', ...(!persistent ? ['--ephemeral'] : []), ...(!resumeId ? ['--color', 'never'] : []), '--skip-git-repo-check', '--dangerously-bypass-approvals-and-sandbox'];
   if (reasoningEffort !== undefined) {
     const allowed = provider === 'claude' ? ['low', 'medium', 'high', 'xhigh', 'max'] : ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
