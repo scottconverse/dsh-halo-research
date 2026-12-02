@@ -15,15 +15,15 @@ A read-only check of the installed Halo Web and Desktop against this repository.
 
 Web and Desktop are on the same upstream version. The newest upstream prerelease on this date was `v0.2.3-alpha.3`; it was not installed or tested.
 
-`stack/stock-dsh/versions.json` recorded `0.2.1-rc.5` from November 4. It now records the values above. No script in this repository reads that file; it is a human record.
+`stack/stock-dsh/versions.json` recorded `0.2.1-rc.5` from November 4. It now records the values above. A search of `stack`, `site`, `test`, `bench` and `tuning` on master found no non-Markdown file that names it, so it is treated as a human record.
 
 ## Live Web runs from a working copy that differs from master
 
-The Start/Stop Web shortcuts and the running Web process use a clone of this repository on branch `fix/desktop-rc5-upgrade-20261103` at `4d09d508`, 53 commits behind master `a4556ab2`. That clone had 58 uncommitted files:
+The Start/Stop Web shortcuts and the running Web process use a clone of this repository on branch `fix/desktop-rc5-upgrade-20261103` at `4d09d508`. That commit is not in master, and the branch is 53 commits behind master `a4556ab2`. That clone had 58 uncommitted files:
 
 - 34 are byte-identical to master.
-- 8 are identical to an older committed version.
-- 15 differ from every committed version. They include `stack/stock-dsh/mission-control/mission-control.mjs`, `stack/desktop-mission-control/dashboard.mjs`, `stack/stock-dsh/fast-first-preset/research-fallback.mjs`, three test files and both `cordis.patch.yml` mirrors.
+- 8 differ from master but match content already stored in this repository's Git objects, such as an earlier version or another branch.
+- 15 match no stored content. They include `stack/stock-dsh/mission-control/mission-control.mjs`, `stack/desktop-mission-control/dashboard.mjs`, `stack/stock-dsh/fast-first-preset/research-fallback.mjs`, three test files and both `cordis.patch.yml` mirrors.
 - 1 (`stack/stock-dsh/package-lock.json`) is not in master.
 
 The 58 files are preserved, unreviewed, on branch `backup/live-halo-working-tree-20261201` (commit `8948cd85`) and in a local copy with a SHA-256 manifest. A secret scan of the snapshot found nothing. The live clone itself was not changed.
@@ -41,9 +41,11 @@ Consequence: master is not a description of what live Halo Web runs. Installer r
 
 No shortcut was changed.
 
+The active Web and Desktop profiles also load files from dated work folders: the `halo-5070-worker` folder and a Wigolo checkout under `Codex6-11-10dsh-stack-rc1`. Those folders now carry the same do-not-delete note. The Desktop DSH home itself is inside `Codex6-09-25dsh-desktop-eval`.
+
 ## Desktop updater
 
-`resources/app-update.yml` names the `nightly` channel. The updater cache holds one pending file, `deepseek-harness-0.2.1-rc.5-win-x64.exe`, dated November 3, which is older than the installed version. Whether automatic update is enabled was not determined.
+`resources/app-update.yml` names the `nightly` channel. The updater cache holds one pending file, `deepseek-harness-0.2.1-rc.5-win-x64.exe`, dated November 3, which is older than the installed version. The [November 3 Web record](HALO-WEB-RC5-UPGRADE-2026-11-03.md) says that file arrived after the owner pressed Desktop's update button, so it is a leftover of that manual update. Whether automatic update is enabled was not determined: the profile files and the Desktop log folder were searched and gave no answer.
 
 ## Not covered
 
