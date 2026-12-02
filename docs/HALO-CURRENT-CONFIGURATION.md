@@ -1,3 +1,7 @@
+## December 1, 2026 — live state read back
+
+Halo Web and Desktop both run upstream **0.2.2-rc.5**. Both default to Ollama `deepseek-v4.1-flash:1017-cloud` at Low. Live Web runs from a working copy on an older branch, 53 commits behind master, and holds uncommitted files, now preserved on branch `backup/live-halo-working-tree-20261201`. Master therefore does not describe the live Web code exactly. See the [read-only check, shortcut findings and limits](HALO-LIVE-STATE-CHECK-2026-12-01.md). The dated sections below are historical; version numbers in them describe their own dates.
+
 ## November 13, 2026 — current installer published as Latest
 
 **November 28, 2026 release note.** Installer 0.1.6 adds [opt-in TownReporter document triage](../stack/complete-windows/README.md#townreporter-document-triage). The [Clef Flash pilot](evidence/clef-townreporter-2026-11-28/README.md) used isolated profiles. This release leaves the live Halo configuration documented below as it was.
