@@ -7,6 +7,8 @@
 
 # DSH Halo history
 
+- [MIT license added (December 2, 2026)](HALO-MIT-LICENSE-2026-12-02.md). This repository's own files are now MIT-licensed. README and site text updated to match.
+
 - [Gufo removed from Halo (December 2, 2026)](HALO-GUFO-REMOVED-2026-12-02.md). The Gufo install, its two model entries in Web and Desktop, and its start/stop scripts are gone. October Gufo records are kept as history.
 
 - [Halo live state check (December 1, 2026)](HALO-LIVE-STATE-CHECK-2026-12-01.md). Read-only: Web and Desktop on 0.2.2-rc.5, DeepSeek 1017 Low defaults, live working copy differs from master (snapshot branch), shortcut dependencies. No runtime changes.

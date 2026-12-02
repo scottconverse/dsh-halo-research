@@ -55,4 +55,4 @@ Actively developed community configuration using upstream release-candidate soft
 
 ## License
 
-No root license grant is currently declared for this repository. Bundled/downloaded upstream components retain their own licenses and terms.
+This repository's own files are released under the MIT License (see [LICENSE](LICENSE)). DeepSeek Harness (upstream) is separately MIT-licensed by its authors. Bundled or downloaded third-party components and models keep their own licenses and terms.
