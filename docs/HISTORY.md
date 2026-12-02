@@ -7,6 +7,8 @@
 
 # DSH Halo history
 
+- [MIT license added (December 2, 2026)](HALO-MIT-LICENSE-2026-12-02.md). This repository's own files are now MIT-licensed. README and site text updated to match.
+
 - [Gufo removed from Halo (December 2, 2026)](HALO-GUFO-REMOVED-2026-12-02.md). The Gufo install, its two model entries in Web and Desktop, and its start/stop scripts are gone. October Gufo records are kept as history.
 
 - [Mission Control validation and Desktop session controls (November 28, 2026)](HALO-DSH-SESSION-CONTROLS-2026-11-28.md). Carries forward the active-session check, goal stop behavior, rename gestures, and Claude native discovery.
