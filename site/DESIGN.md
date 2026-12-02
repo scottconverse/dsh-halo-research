@@ -24,7 +24,7 @@
 | No model loads during acceptance | docs/DSH-COMPLETE-WINDOWS-0.1.2-2026-11-13.md | Historical acceptance only; normal XERJ startup can load embeddings |
 | Local operation | installer paths and loopback bindings | Local hosts; online setup and cloud/web services still need network access |
 
-No adoption, performance, inference quality or fresh-PC guarantees. No root license exists; do not describe this repository as permissively licensed. Upstream software retains its own terms. No roadmap commitments.
+No adoption, performance, inference quality or fresh-PC guarantees. This repository's own files are MIT-licensed (root `LICENSE`). Upstream software retains its own terms. No roadmap commitments.
 
 ## Visual system, defined before implementation
 

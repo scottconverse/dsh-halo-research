@@ -38,7 +38,7 @@ The screenshot is an unchanged real capture from the isolated rc.1 Desktop headl
 
 The page links release **v0.3.22** and its installer **0.1.7** ZIP/checksum assets directly. When changing the installer version, update the release link, version occurrences, the download/checksum links and the Web/Desktop version labels from `stack/complete-windows/components.json`. Recheck public links and build/preview under the project subpath. Review desktop, tablet and mobile renders, keyboard and no-JavaScript navigation. Existing app/installer tests need not be repeated for copy-only changes.
 
-Claims about model calls, accounts, fresh-PC installation or performance require their own evidence. The current site explicitly limits those claims. There is no root repository license grant; upstream components retain their own terms.
+Claims about model calls, accounts, fresh-PC installation or performance require their own evidence. The current site explicitly limits those claims. This repository's own files are MIT-licensed (root `LICENSE`); upstream components keep their own terms.
 
 ## Optional browser acceptance
 
