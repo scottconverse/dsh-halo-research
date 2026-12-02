@@ -7,6 +7,8 @@
 
 # DSH Halo history
 
+- [Old report versions moved (December 2, 2026)](HALO-OLD-REPORT-VERSIONS-MOVED-2026-12-02.md). The 17 old versioned Strix Halo report files moved from the repo root to docs/history/report-versions. The current report stays in the root.
+
 - [MIT license added (December 2, 2026)](HALO-MIT-LICENSE-2026-12-02.md). This repository's own files are now MIT-licensed. README and site text updated to match.
 
 - [Gufo removed from Halo (December 2, 2026)](HALO-GUFO-REMOVED-2026-12-02.md). The Gufo install, its two model entries in Web and Desktop, and its start/stop scripts are gone. October Gufo records are kept as history.
