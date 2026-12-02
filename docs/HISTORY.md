@@ -7,6 +7,8 @@
 
 # DSH Halo history
 
+- [Halo live state check (December 1, 2026)](HALO-LIVE-STATE-CHECK-2026-12-01.md). Read-only: Web and Desktop on 0.2.2-rc.5, DeepSeek 1017 Low defaults, live working copy differs from master (snapshot branch), shortcut dependencies. No runtime changes.
+
 - [Mission Control validation and Desktop session controls (November 28, 2026)](HALO-DSH-SESSION-CONTROLS-2026-11-28.md). Carries forward the active-session check, goal stop behavior, rename gestures, and Claude native discovery.
 
 - [TownReporter Clef Flash pilot (November 28, 2026)](evidence/clef-townreporter-2026-11-28/README.md). Installer 0.1.6 adds an opt-in local document-triage tool in Web and Desktop. The Clef 27B run is deferred.
