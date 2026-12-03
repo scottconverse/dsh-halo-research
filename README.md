@@ -18,7 +18,7 @@ Download [DSH Complete Windows 0.1.7](https://github.com/scottconverse/dsh-halo-
 .\Install-DSH.cmd
 ```
 
-Use a **new destination** and keep your working installation. Setup needs internet access, downloads applications and can request elevation or a restart for missing prerequisites. It does not pull or invoke models. Normal XERJ startup can load its embedding model. Read the [installation guide](stack/complete-windows/README.md) before starting.
+Use a **new destination** and keep your working installation. Setup needs internet access and winget (Windows App Installer), downloads applications and can request elevation or a restart for missing prerequisites. It does not pull or invoke models. Normal XERJ startup can load its embedding model. Read the [installation guide](stack/complete-windows/README.md) before starting.
 
 ## Website
 
@@ -47,7 +47,7 @@ Preview at `http://127.0.0.1:4178/dsh-halo-research/`. The [site guide](site/REA
 
 ## Project status
 
-Actively developed community configuration using upstream release-candidate software. Installer 0.1.7 includes session-aware Mission Control validation, Desktop goal-stop and session rename fixes, and the existing opt-in Clef Flash document triage on Web and Desktop 0.2.2-rc.5. The installer verification receipt and the real Clef Flash pilot record document their respective checks. Installer 0.1.4 also passed on a separate Windows 11 PC with an RTX 5060 Ti. The installer verification leaves provider sign-in and a pristine Windows image outside its coverage. The pilot covers Flash 9B, with the 27B run deferred. [Release v0.3.22](https://github.com/scottconverse/dsh-halo-research/releases/tag/v0.3.22) · [5060 Ti verification and short install path](docs/evidence/complete-windows-0.1.4-5060ti-2026-11-20/README.md).
+Actively developed community configuration using upstream release-candidate software. Installer 0.1.7 includes session-aware Mission Control validation, Desktop goal-stop and session rename fixes, and the existing opt-in Clef Flash document triage on Web and Desktop 0.2.2-rc.5. The installer verification receipt and the real Clef Flash pilot record document their respective checks. Installer 0.1.4 also passed on a separate Windows 11 PC with an RTX 5060 Ti. The installer verification receipt does not cover provider sign-in or a pristine Windows image. The installer needs winget (Windows App Installer): a separate December 3, 2026 test on a clean Windows Sandbox image without winget stopped at the PowerShell 7 step and, after a manual PowerShell 7 install, at the Redlib/Python step. The pilot covers Flash 9B, with the 27B run deferred. [Release v0.3.22](https://github.com/scottconverse/dsh-halo-research/releases/tag/v0.3.22) · [5060 Ti verification and short install path](docs/evidence/complete-windows-0.1.4-5060ti-2026-11-20/README.md).
 
 ## Contributing
 

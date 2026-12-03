@@ -73,11 +73,15 @@ Other artifacts have pinned checksums; npm uses the included lockfile and an
 explicit package-local native-build script allowlist. No global npm install,
 LM Studio, Gufo, Docker, Halo paths or Halo model files are required.
 
-The bootstrap provisions missing PowerShell 7. The Reddit build provisions
-Python, Git, Rust MSVC and C++/CMake/LLVM/NASM prerequisites through their normal
-Windows installers. This can request elevation or a Windows restart; it does
-not silently bypass either. These shared development prerequisites are not
-removed on uninstall. Existing DSH profiles and shortcuts are preserved. Pass `-NoShortcuts` to keep a new setup entirely out of the Desktop shortcuts folder.
+**Requirements:** Windows 11 x64, internet access, and winget (Windows App Installer). Setup installs missing tools with `winget install`, so an image without winget cannot complete. Windows Sandbox has no winget (tested); LTSC and Server images, and some new installs before App Installer has updated, may also lack it. On December 3, 2026 a clean Windows Sandbox image stopped at the PowerShell 7 step with `'winget' is not recognized`; after PowerShell 7 was installed by hand, setup stopped again at `redlib-build`, where the pinned Reddit/Redlib step needs winget for Python 3.12. To get winget, install **App Installer** from the Microsoft Store or from https://github.com/microsoft/winget-cli/releases, then run `.\Install-DSH.cmd` again.
+
+The bootstrap provisions missing PowerShell 7 with winget. The Reddit build
+provisions Python, Git, Rust MSVC and C++/CMake/LLVM/NASM prerequisites with
+winget through their normal Windows installers. This can request elevation or a
+Windows restart; it does not silently bypass either. These shared development
+prerequisites are not removed on uninstall. Existing DSH profiles and shortcuts
+are preserved. Pass `-NoShortcuts` to keep a new setup entirely out of the
+Desktop shortcuts folder.
 Setup does not change PowerShell execution policy. If Windows or an organization
 blocks downloaded scripts, resolve that through its normal trusted-script
 approval process; the installer does not bypass it. Redlib is built without

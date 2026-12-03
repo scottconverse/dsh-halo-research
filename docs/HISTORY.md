@@ -7,6 +7,8 @@
 
 # DSH Halo history
 
+- [Windows installer 0.1.7 needs winget (December 3, 2026)](evidence/complete-windows-0.1.7-clean-sandbox-2026-12-03/README.md). A clean Windows Sandbox image stopped at the PowerShell 7 step and then at the Redlib/Python step, both for missing winget (Windows App Installer). Docs updated; installer unchanged.
+
 - [Old report versions moved (December 2, 2026)](HALO-OLD-REPORT-VERSIONS-MOVED-2026-12-02.md). The 17 old versioned Strix Halo report files moved from the repo root to docs/history/report-versions. The current report stays in the root.
 
 - [MIT license added (December 2, 2026)](HALO-MIT-LICENSE-2026-12-02.md). This repository's own files are now MIT-licensed. README and site text updated to match.
