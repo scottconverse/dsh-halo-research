@@ -7,6 +7,8 @@
 
 # DSH Halo history
 
+- [Qwen4 fair model test and local default (December 5, 2026)](evidence/qwen4-fair-model-test-2026-12-05/README.md). Four setups, two jobs, hidden 43-check grader: Qwen4 in Ollama passed 150/150 checks, Qwen3.8 27B passed 14/150 (one machine, 3 runs per job, 16,384-token answer limit; Qwen3.8 27B's big-job failures were all that limit being spent on thinking, and a larger limit or thinking off was not tried). [Qwen4 set as the live local default](HALO-QWEN4-LOCAL-DEFAULT-2026-12-05.md) on Web and Desktop, with the cloud main default, Strata and the installer unchanged.
+
 - [Windows installer 0.1.7 needs winget (December 3, 2026)](evidence/complete-windows-0.1.7-clean-sandbox-2026-12-03/README.md). A clean Windows Sandbox image stopped at the PowerShell 7 step and then at the Redlib/Python step, both for missing winget (Windows App Installer). Docs updated; installer unchanged.
 
 - [Old report versions moved (December 2, 2026)](HALO-OLD-REPORT-VERSIONS-MOVED-2026-12-02.md). The 17 old versioned Strix Halo report files moved from the repo root to docs/history/report-versions. The current report stays in the root.
