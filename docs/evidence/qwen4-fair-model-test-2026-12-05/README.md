@@ -7,6 +7,8 @@ DSH settings? All numbers below are copied from [results.csv](results.csv),
 [results-m3.csv](results-m3.csv) and the run metrics. The task spec for J2 is
 pinned here as [kv-ledger-spec.md](kv-ledger-spec.md) so it can be rerun.
 
+Follow-up: a later December 5, 2026 test changed the answer limit, task text and sampling one at a time; see the [runaway-thinking test](../qwen4-cause-test-2026-12-05/README.md).
+
 ## Question
 
 M1 (Qwen4 in Ollama) against M2 (Qwen3.8-27B in LM Studio, the live startup
