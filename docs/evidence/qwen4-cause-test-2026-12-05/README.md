@@ -12,7 +12,7 @@ task spec is pinned in the fair-test folder as
 In the fair test, every M3 J2 run had one assistant message that hit exactly the
 16,384-token per-response cap, spent almost entirely on thinking, and no run
 wrote code. A second coding agent harness on the same machine, using the same server
-preset, had completed the same job. The question was which difference made the
+preset, had built the same project from a looser task text. The question was which difference made the
 difference: the task text, the sampling settings, or the output cap.
 
 ## What the other harness sends

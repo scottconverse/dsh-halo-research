@@ -36,8 +36,8 @@ Before the delete:
 
 - Every live Web and Desktop profile entry that pointed at those four names was
   removed.
-- The Web `ollama-local` entries for the Ollama models deleted above were removed
-  too, so no list offers a model that is gone.
+- The Web and Desktop `ollama-local` entries for the Ollama models deleted above
+  were removed too, so no list offers a model that is gone.
 - Backups of both live profiles and both sampling plugins were taken, with
   checksums and a restore note.
 - Helper-agent (`tool-subagent`) choices that named the Q6 were switched to Qwen4
@@ -52,7 +52,9 @@ files that other local projects use were not touched.
 
 ## Disk space after
 
-- `C:` 297.8 GB free (was 191 GB before the cleanup).
+- `C:` 297.8 GB free (was 191 GB before the cleanup; this figure also includes two non-model
+  leftovers deleted the same evening, an old VM disk image and a spare browser
+  on-device model copy, about 12 GB together).
 - `D:` 3,911 GB free.
 
 ## What was not changed
@@ -71,5 +73,8 @@ files that other local projects use were not touched.
   cleanup.
 - Deleted model files can only be restored by downloading them again; the
   profile backups restore the entries, not the model files.
+- One old settings snapshot inside the Q6 virtual-name folder
+  (`model.yaml.pre-strix-tune-20260926.bak`) was deleted with that folder. It was
+  not backed up first.
 - The space figures are the free-space readings taken after the deletes. They
   were not re-measured later.
