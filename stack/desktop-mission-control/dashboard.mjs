@@ -391,6 +391,29 @@ function describeValidationFreshness(validation, now = Date.now(), currentFinger
     ...(ageMs > 24 * 3600000 ? { reason: 'validation is older than 24 hours' } : {}) };
 }
 
+// Validation that could not run because no DSH session was open (or its route
+// was not reported yet) is not a configuration finding. Older builds stored
+// that case as ok:false with no target; recognise it so it reads as "not
+// checked" instead of a red result.
+const VALIDATION_NOT_RUNNABLE_MESSAGES = [
+  'Choose a session with a recorded model route.',
+  'Waiting for this session to report its model route and preset.',
+  'Choose the session to validate.',
+];
+function notRunnableValidationReason(record) {
+  if (!record || record.ok !== false || record.target) return null;
+  if (!Array.isArray(record.warnings) || record.warnings.length !== 1) return null;
+  return VALIDATION_NOT_RUNNABLE_MESSAGES.includes(record.warnings[0]) ? record.warnings[0] : null;
+}
+// Normalise a legacy no-session failure to "not checked": ok null, never-run
+// freshness, no warning rows. Returns null when the record is a real result.
+function asNotCheckedValidation(record) {
+  const reason = notRunnableValidationReason(record);
+  return reason
+    ? { ...record, ok: null, skipped: true, reason, warnings: [], freshness: describeValidationFreshness(null) }
+    : null;
+}
+
 function describeRouteRuntime(route, models, ollama = {}) {
   const model = route?.model || null;
   const configured = route?.provider && model ? `${route.provider}/${model}` : null;
@@ -2319,9 +2342,13 @@ async function status() {
     },
     disk: { ok: disk.ok, usedGB: gb(diskCache.usedBytes), freeGB: gb(diskCache.freeBytes), totalGB: gb(diskCache.usedBytes + diskCache.freeBytes) },
     machineTotalRamGiB: Math.round(MACHINE_TOTAL_RAM / 1073741824),
-    validation: state.lastValidation
-      ? { ...state.lastValidation, freshness: sessionValidationFreshness(state.lastValidation, sc.sessions || []) }
-      : { when: null, ok: null, warnings: [], freshness: describeValidationFreshness(null) },
+    validation: (() => {
+      const raw = state.lastValidation;
+      if (!raw) return { when: null, ok: null, warnings: [], freshness: describeValidationFreshness(null) };
+      const notChecked = asNotCheckedValidation(raw);
+      if (notChecked) return notChecked;
+      return { ...raw, freshness: sessionValidationFreshness(raw, sc.sessions || []) };
+    })(),
     historySpark: readHistorySpark(40).map(h => h.decodeTps),
   };
 }
@@ -2673,6 +2700,18 @@ function fmtTtl(ttlMs,lastUsedTime){
 
 var currentTab='overview';
 var lastStatus=null;
+// Set when the last Validate config click had nothing to check (no open DSH
+// session, or its route was not reported yet). Cleared by a real check.
+var validationSkip=null;
+function validationSkipMessage(skip){
+  if(skip&&skip.code==='no-session')
+    return 'Not checked: no open DSH session. Open a chat in DSH Web, pick it in the list, then click Validate config.';
+  if(skip&&skip.code==='needs-selection')
+    return 'Not checked: more than one DSH session is open. Pick one in the list, then click Validate config.';
+  if(skip&&skip.code==='awaiting-route')
+    return 'Not checked: the session has not reported its model route yet. Try again in a moment.';
+  return 'Not checked: '+String((skip&&(skip.reason||skip.message))||'waiting for a session to report its model route and preset.');
+}
 
 // gauntlet UX-2: every control carries an id + a real <label>, and numeric fields
 // declare type="number". Without them a screen reader announced seven unlabelled
@@ -3019,7 +3058,8 @@ function computeLights(s){
   // CONFIG — a successful validation is evidence only while it is current.
   var val=s.validation||{};
   var freshness=val.freshness||{state:'never'};
-  if(val.ok===false) lights.CONFIG={level:'r',cause:'configuration validation found issues'};
+  if(val.skipped) lights.CONFIG={level:'a',cause:'configuration has not been validated'};
+  else if(val.ok===false) lights.CONFIG={level:'r',cause:'configuration validation found issues'};
   else if(freshness.state==='stale') lights.CONFIG={level:'a',cause:'configuration validation is stale'};
   else if(freshness.state==='never'||val.ok==null) lights.CONFIG={level:'a',cause:'configuration has not been validated'};
   else lights.CONFIG={level:'g',cause:null};
@@ -3705,18 +3745,18 @@ function renderSystem(s){
   var val=s.validation;
   var picker=document.getElementById('validation-session');
   var selected=picker.value;
-  picker.replaceChildren(new Option('Active session',''));
-  for(var session of (s.sessions||[])){
-    if(session.provider&&session.model){
-      picker.add(new Option((session.title||session.sessionId)+' · '+session.model,session.sessionId));
-    }
+  var routable=(s.sessions||[]).filter(function(session){return session.provider&&session.model;});
+  picker.replaceChildren(new Option(routable.length?'Active session':'No open session',''));
+  for(var session of routable){
+    picker.add(new Option((session.title||session.sessionId)+' · '+session.model,session.sessionId));
   }
   picker.value=Array.from(picker.options).some(function(option){return option.value===selected;})?selected:'';
   var freshness=val&&val.freshness||{state:'never',ageMs:null};
+  var skipHtml=validationSkip?'<div class="v-warn">'+esc(validationSkipMessage(validationSkip))+'</div>':'';
   if(!val||freshness.state==='never'){
-    document.getElementById('sys-validate').innerHTML='<div class="v-warn">never run &mdash; status remains non-nominal until configuration is validated</div>';
+    document.getElementById('sys-validate').innerHTML=skipHtml+'<div class="v-warn">never run &mdash; status remains non-nominal until configuration is validated</div>';
   }else{
-    document.getElementById('sys-validate').innerHTML=
+    document.getElementById('sys-validate').innerHTML=skipHtml+
       '<div class="row"><span class="k">last run</span><span>'+fmtStamp(val.when)+'</span></div>'+
       (val.target?'<div class="row"><span class="k">session</span><span>'+esc(val.target.title||val.target.sessionId)+'</span></div>'+
       '<div class="row"><span class="k">route</span><span>'+esc(val.target.provider+' / '+val.target.model+' · '+val.target.preset)+'</span></div>':'')+
@@ -3728,12 +3768,21 @@ function renderSystem(s){
   }
 }
 async function validateConfig(){
+  validationSkip=null;
   var selected=document.getElementById('validation-session').value;
   document.getElementById('sys-validate').innerHTML='<div class="mut">checking session settings&hellip;</div>';
   try{
     var response=await postAction('/api/validate-config',{sessionId:selected||null});
     var r=await response.json().catch(function(){return {ok:false,warnings:['Mission Control returned a non-JSON validation response']};});
     if(!response.ok) throw new Error((r.warnings||[]).join('; ')||('HTTP '+response.status));
+    if(r.skipped){
+      validationSkip=r;
+      if(lastStatus) renderSystem(lastStatus);
+      else document.getElementById('sys-validate').innerHTML='<div class="v-warn">'+esc(validationSkipMessage(r))+'</div>';
+      refreshStatus();
+      return;
+    }
+    validationSkip=null;
     if(lastStatus) renderSystem({...lastStatus,validation:{...r,freshness:{state:'current',ageMs:0}}});
     refreshStatus();
   }catch(e){ document.getElementById('sys-validate').innerHTML='<div style="color:var(--red)">validation request failed: '+esc(String((e&&e.message)||e))+'</div>' }
@@ -4547,14 +4596,22 @@ function configurationFingerprint(profileRaw = null, version = installedDshVersi
 
 function validationSession(sessions, requestedId) {
   const running = sessions.filter(session => session.claimsRunning);
-  if (!requestedId && running.length > 1) throw new Error('Choose the session to validate.');
+  if (!requestedId && running.length > 1) throw validationNotRunnable('needs-selection', 'Choose the session to validate.');
   const session = requestedId ? sessions.find(item => item.sessionId === requestedId) : running[0];
-  if (!session) throw new Error('Choose a session with a recorded model route.');
+  if (!session) throw validationNotRunnable('no-session', 'Choose a session with a recorded model route.');
   if (!session.provider || !session.model || !session.preset) {
-    throw new Error('Waiting for this session to report its model route and preset.');
+    throw validationNotRunnable('awaiting-route', 'Waiting for this session to report its model route and preset.');
   }
   const { sessionId, title, preset, provider, model } = session;
   return { sessionId, title, preset, provider, model };
+}
+
+// Mark "nothing to validate yet" so the route can answer with a skipped reply
+// instead of recording a red validation failure.
+function validationNotRunnable(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
 }
 
 function sessionValidationFreshness(validation, sessions) {
@@ -5209,19 +5266,36 @@ const server = http.createServer(async (req, res) => {
         const preset = parse(doc.content, { logLevel: 'silent' });
         const { warnings, timeout, compaction } = validateSessionSettings(profile, preset, sessionTarget);
         const fingerprintAfter = configurationFingerprint();
-        const latest = validationSession(await listSessionsApi(), sessionTarget.sessionId);
-        if (!fingerprintBefore || fingerprintAfter !== fingerprintBefore
-          || ['preset', 'provider', 'model'].some(key => latest[key] !== sessionTarget[key])) {
+        // The check itself already ran. If the session closes or loses its
+        // route between the check and this re-read, that is a real finding
+        // (the evidence is for a session that is no longer runnable), not a
+        // reason to discard the result as "not checked".
+        let routeChanged = false;
+        try {
+          const latest = validationSession(await listSessionsApi(), sessionTarget.sessionId);
+          routeChanged = ['preset', 'provider', 'model'].some(key => latest[key] !== sessionTarget[key]);
+        } catch (e) {
+          if (!e || !['no-session', 'awaiting-route', 'needs-selection'].includes(e.code)) throw e;
+          routeChanged = true;
+        }
+        if (!fingerprintBefore || fingerprintAfter !== fingerprintBefore || routeChanged) {
           warnings.push('The profile or session route changed during validation. Run the check again.');
         }
         result = { when: Date.now(), ok: warnings.length === 0, warnings,
           mode: 'session', target: sessionTarget, timeout, compaction,
           fingerprint: fingerprintAfter, dshVersion: version, profile: PROFILE_FILE };
       } catch (e) {
-        result = { when: Date.now(), ok: false, warnings: [String(e.message || e).slice(0, 500)],
-          mode: 'session', target: sessionTarget, fingerprint: configurationFingerprint(), dshVersion: version, profile: PROFILE_FILE };
+        if (e && (e.code === 'no-session' || e.code === 'awaiting-route' || e.code === 'needs-selection')) {
+          // No open session / no route yet: nothing was checked. Do not record
+          // it as a failed validation or overwrite the last real result.
+          result = { when: Date.now(), ok: null, skipped: true, code: e.code,
+            reason: String(e.message || e).slice(0, 500), warnings: [], mode: 'session' };
+        } else {
+          result = { when: Date.now(), ok: false, warnings: [String(e.message || e).slice(0, 500)],
+            mode: 'session', target: sessionTarget, fingerprint: configurationFingerprint(), dshVersion: version, profile: PROFILE_FILE };
+        }
       }
-      writeState({ lastValidation: result });
+      if (!result.skipped) writeState({ lastValidation: result });
       res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(result)); return;
     }
     if (req.method === 'POST' && url.pathname === '/api/action/load-model') {

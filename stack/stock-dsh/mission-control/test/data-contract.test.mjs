@@ -248,7 +248,7 @@ function dataContractFunctions() {
   assert.notEqual(end, -1, 'data contract end marker is present');
   assert.ok(end > start, 'data contract markers are ordered');
   const body = source.slice(start + startMark.length, end);
-  return new Function('fs', 'path', `${body}\nreturn { parseMemoryFile, selectNewestLogFile, selectDecodeObservation, describeValidationFreshness, describeRouteRuntime, normalizeHistoryRow, pruneHistoryLines, parseGpuCounterOutput, describeFileFreshness, downsampleHistoryRows, summarizeStalledSessions, sessionActivityState, describeCacheState, describeMuxState, readSnapshotCadence, selectLatestCompletedSession: typeof selectLatestCompletedSession === 'function' ? selectLatestCompletedSession : undefined, resolveExactResidentRole: typeof resolveExactResidentRole === 'function' ? resolveExactResidentRole : undefined, modelStateMatches: typeof modelStateMatches === 'function' ? modelStateMatches : undefined };`)(fs, path);
+  return new Function('fs', 'path', `${body}\nreturn { parseMemoryFile, selectNewestLogFile, selectDecodeObservation, describeValidationFreshness, notRunnableValidationReason: typeof notRunnableValidationReason === 'function' ? notRunnableValidationReason : undefined, asNotCheckedValidation: typeof asNotCheckedValidation === 'function' ? asNotCheckedValidation : undefined, describeRouteRuntime, normalizeHistoryRow, pruneHistoryLines, parseGpuCounterOutput, describeFileFreshness, downsampleHistoryRows, summarizeStalledSessions, sessionActivityState, describeCacheState, describeMuxState, readSnapshotCadence, selectLatestCompletedSession: typeof selectLatestCompletedSession === 'function' ? selectLatestCompletedSession : undefined, resolveExactResidentRole: typeof resolveExactResidentRole === 'function' ? resolveExactResidentRole : undefined, modelStateMatches: typeof modelStateMatches === 'function' ? modelStateMatches : undefined };`)(fs, path);
 }
 
 test('malformed memory JSON fails closed instead of reporting a healthy graph', () => {
@@ -868,9 +868,15 @@ test('config validation follows the active session and its model-specific compac
   assert.equal((await validate({ sessionId: 'session-deepseek' })).target.provider, 'ollama');
   assert.deepEqual((await validate({ sessionId: '../invalid' })).warnings, ['Invalid session identifier.']);
   sessions = [{ ...deepseek, claimsRunning: true }, qwen];
-  assert.deepEqual((await validate({})).warnings, ['Choose the session to validate.']);
+  const needPick = await validate({});
+  assert.equal(needPick.ok, null);
+  assert.equal(needPick.skipped, true, 'an ambiguous session pick checked nothing');
+  assert.equal(needPick.code, 'needs-selection');
+  assert.deepEqual(needPick.warnings, []);
   sessions = [];
-  assert.equal((await validate({})).ok, false);
+  const skipped = await validate({});
+  assert.equal(skipped.ok, null);
+  assert.equal(skipped.skipped, true, 'no open session is "not checked", not a red result');
 });
 
 test('Web validation authenticates only against its own configured loopback host', () => {
@@ -924,4 +930,151 @@ test('portable Web and Desktop Strata routes validate within the compaction budg
       assert.ok(result.compaction.ratio <= 4, host + ' / ' + id);
     }
   }
+});
+
+test('a validation click with no open session is skipped and keeps the last real result', async () => {
+  const helperSource = between(source, 'function validationSession(', '// The whitelist IS the write policy');
+  const routeSource = between(source, "    if (req.method === 'POST' && url.pathname === '/api/validate-config') {",
+    "    if (req.method === 'POST' && url.pathname === '/api/action/load-model') {");
+  const makeRoute = new Function('dependencies', helperSource + `
+    const { actionAuthorized, configurationFingerprint, dshRpc, fs, installedDshVersion,
+      listSessionsApi, readBody, requireFromStockDsh, writeState } = dependencies;
+    const PROFILE_FILE = 'fixture.json';
+    return async (req, res, url) => { ${routeSource} };
+  `);
+  let sessions = [];
+  let reply;
+  const writes = [];
+  const route = makeRoute({
+    actionAuthorized: () => true, configurationFingerprint: () => 'fixture-hash',
+    dshRpc: async () => { throw new Error('a skipped check must not read presets'); },
+    fs: { readFileSync: () => '[]' }, installedDshVersion: () => 'fixture',
+    listSessionsApi: async () => sessions, readBody: async req => req.body,
+    requireFromStockDsh: () => ({ parse: JSON.parse }),
+    writeState: patch => writes.push(patch),
+  });
+  const validate = async body => {
+    await route({ method: 'POST', body }, { writeHead: () => {}, end: data => { reply = JSON.parse(data); } },
+      { pathname: '/api/validate-config' });
+    return reply;
+  };
+
+  const empty = await validate({});
+  assert.equal(empty.skipped, true);
+  assert.equal(empty.ok, null);
+  assert.equal(empty.code, 'no-session');
+  assert.equal(empty.reason, 'Choose a session with a recorded model route.');
+  assert.deepEqual(empty.warnings, []);
+  assert.deepEqual(writes, [], 'a skipped check must not overwrite the last real validation');
+
+  sessions = [{ sessionId: 'session-wait', preset: 'local', claimsRunning: true }];
+  const waiting = await validate({});
+  assert.equal(waiting.skipped, true);
+  assert.equal(waiting.code, 'awaiting-route');
+  assert.equal(waiting.reason, 'Waiting for this session to report its model route and preset.');
+  assert.deepEqual(writes, [], 'waiting for a route is also not checked');
+
+  // More than one running session and none picked: the click checked nothing.
+  sessions = [
+    { sessionId: 'session-a', preset: 'local', claimsRunning: true, provider: 'p', model: 'm' },
+    { sessionId: 'session-b', preset: 'local', claimsRunning: true, provider: 'p', model: 'm' },
+  ];
+  const ambiguous = await validate({});
+  assert.equal(ambiguous.skipped, true);
+  assert.equal(ambiguous.ok, null);
+  assert.equal(ambiguous.code, 'needs-selection');
+  assert.equal(ambiguous.reason, 'Choose the session to validate.');
+  assert.deepEqual(writes, [], 'an ambiguous pick must not overwrite the last real validation');
+
+  // Everything else is still a real, recorded failure.
+  sessions = [{ sessionId: 'session-bad', preset: 'local', claimsRunning: true, provider: 'p', model: 'm' }];
+  const failed = await validate({});
+  assert.equal(failed.ok, false);
+  assert.equal(failed.skipped, undefined);
+  assert.equal(writes.length, 1, 'a genuine validation error is still stored');
+});
+
+test('a legacy no-session validation record reads as not checked, real warnings stay red', () => {
+  const { asNotCheckedValidation } = dataContractFunctions();
+  const legacyNoSession = { when: 1000, ok: false, warnings: ['Choose a session with a recorded model route.'], mode: 'session' };
+  const legacyWaiting = { when: 1000, ok: false, warnings: ['Waiting for this session to report its model route and preset.'], mode: 'session' };
+  const legacyAmbiguous = { when: 1000, ok: false, warnings: ['Choose the session to validate.'], mode: 'session' };
+  const mapped = asNotCheckedValidation(legacyNoSession);
+  assert.equal(mapped.ok, null);
+  assert.equal(mapped.skipped, true);
+  assert.equal(mapped.reason, 'Choose a session with a recorded model route.');
+  assert.deepEqual(mapped.warnings, []);
+  assert.deepEqual(mapped.freshness, { state: 'never', ageMs: null });
+  assert.equal(asNotCheckedValidation(legacyWaiting).skipped, true);
+  assert.equal(asNotCheckedValidation(legacyAmbiguous).skipped, true,
+    'an old ambiguous-pick record is "not checked" too');
+
+  assert.equal(asNotCheckedValidation({ when: 1000, ok: false, warnings: ['stream idle timeout too low'] }), null,
+    'a real warning is not reclassified');
+  assert.equal(asNotCheckedValidation({ when: 1000, ok: false, warnings: ['Choose a session with a recorded model route.'], target: { sessionId: 'session-a' } }), null,
+    'a targeted failure is not reclassified');
+  assert.equal(asNotCheckedValidation({ when: 1000, ok: true, warnings: [] }), null);
+});
+
+test('a session that closes mid-check keeps the real findings instead of turning skipped', async () => {
+  const helperSource = between(source, 'function validationSession(', '// The whitelist IS the write policy');
+  const routeSource = between(source, "    if (req.method === 'POST' && url.pathname === '/api/validate-config') {",
+    "    if (req.method === 'POST' && url.pathname === '/api/action/load-model') {");
+  const makeRoute = new Function('dependencies', helperSource + `
+    const { actionAuthorized, configurationFingerprint, dshRpc, fs, installedDshVersion,
+      listSessionsApi, readBody, requireFromStockDsh, writeState } = dependencies;
+    const PROFILE_FILE = 'fixture.json';
+    return async (req, res, url) => { ${routeSource} };
+  `);
+  const running = { sessionId: 'session-live', preset: 'local', claimsRunning: true, provider: 'p', model: 'm' };
+  const profile = [{ id: 'llm-pi-ai', config: { providers: { p: {
+    streamIdleTimeoutMs: 600000, models: [{ id: 'm', contextWindow: 131072, maxTokens: 8192 }],
+  } } } }];
+  const preset = [{ id: 'compaction', config: [{ id: 'compaction-basic', config: {
+    thresholdRatio: 0.7, retainRatio: 0.25, headroomTokens: 8192, maxTokens: 32768,
+  } }] }];
+  let listCalls = 0;
+  let secondList;
+  let reply;
+  const writes = [];
+  const route = makeRoute({
+    actionAuthorized: () => true, configurationFingerprint: () => 'fixture-hash',
+    dshRpc: async () => ({ content: JSON.stringify(preset) }),
+    fs: { readFileSync: () => JSON.stringify(profile) }, installedDshVersion: () => 'fixture',
+    listSessionsApi: async () => { listCalls += 1; return listCalls === 1 ? [running] : secondList(); },
+    readBody: async req => req.body,
+    requireFromStockDsh: () => ({ parse: JSON.parse }),
+    writeState: patch => writes.push(patch),
+  });
+  const validate = async body => {
+    await route({ method: 'POST', body }, { writeHead: () => {}, end: data => { reply = JSON.parse(data); } },
+      { pathname: '/api/validate-config' });
+    return reply;
+  };
+
+  // The session closed while the check was running.
+  listCalls = 0;
+  secondList = () => [];
+  const closed = await validate({});
+  assert.equal(closed.ok, false, 'a finished check is not downgraded to "not checked"');
+  assert.equal(closed.skipped, undefined);
+  assert.deepEqual(closed.warnings, ['The profile or session route changed during validation. Run the check again.']);
+  assert.equal(writes.length, 1, 'the real finding is still recorded');
+
+  // The session lost its route while the check was running.
+  listCalls = 0;
+  secondList = () => [{ sessionId: 'session-live', preset: 'local', claimsRunning: true }];
+  const lostRoute = await validate({});
+  assert.equal(lostRoute.ok, false);
+  assert.equal(lostRoute.skipped, undefined);
+  assert.match(lostRoute.warnings.join(' '), /route changed during validation/);
+  assert.equal(writes.length, 2);
+
+  // A clean check still succeeds and records nothing new about a change.
+  listCalls = 0;
+  secondList = () => [running];
+  const clean = await validate({});
+  assert.equal(clean.ok, true);
+  assert.deepEqual(clean.warnings, []);
+  assert.equal(writes.length, 3);
 });

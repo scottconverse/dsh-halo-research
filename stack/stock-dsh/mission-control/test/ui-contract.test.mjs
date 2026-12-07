@@ -690,3 +690,59 @@ test('Open DSH is a protected server-side Chrome action that keeps launch author
   );
   assert.match(dispatcher, /actionAuthorized\(req\)/);
 });
+
+test('skipped and never-run validation stay amber; only a real failure is red', () => {
+  const computeLightsSource = extractFunction('computeLights');
+  const computeLights = new Function('fmtDur', `${computeLightsSource}; return computeLights;`)(ms => `${ms}ms`);
+  const base = {
+    stalledSessions: { count: 0, items: [] },
+    services: { cockpit: true, lmsCli: true },
+    ollama: { ok: true, models: [] },
+    dshData: { cacheState: 'current' },
+    plugins: { cacheState: 'current', failed: 0, stuck: 0 },
+    presets: [], contextPressure: null,
+    models: [{ identifier: 'brain', originKind: 'local', status: 'idle', context: 32768 }],
+    fleet: { unknownOriginResident: [], unknownOriginGenerating: [] },
+    brainConfigMismatch: null,
+    routeRuntime: { configured: 'lmstudio/brain', exactResident: true, ambiguous: false, configError: null },
+    gpu: { ok: true, sharedGiB: 1 }, ram: { freeGiB: 32 }, disk: { ok: true, freeGB: 500 },
+    jobs: { streamConnected: true },
+    memory: {
+      ok: true,
+      writer: { configured: true, active: true, cacheState: 'current' },
+      snapshotTask: { configured: true, definitionValid: true, state: 'Ready' },
+      snapshots: { ok: true, overdue: false },
+    },
+    validation: { ok: true, freshness: { state: 'current' } },
+  };
+  assert.equal(computeLights(base).CONFIG.level, 'g');
+  const skipped = computeLights({ ...base, validation: {
+    ok: null, skipped: true, reason: 'Choose a session with a recorded model route.',
+    freshness: { state: 'never', ageMs: null },
+  } }).CONFIG;
+  assert.equal(skipped.level, 'a', 'a skipped check is not a red configuration failure');
+  assert.equal(computeLights({ ...base, validation: { ok: null, freshness: { state: 'never' } } }).CONFIG.level, 'a');
+  assert.equal(computeLights({ ...base, validation: {
+    ok: false, skipped: true, freshness: { state: 'current', ageMs: 0 },
+  } }).CONFIG.level, 'a', 'a skipped marker wins over ok:false; it is not a red check');
+  const real = computeLights({ ...base, validation: {
+    ok: false, warnings: ['stream idle timeout is too low'], freshness: { state: 'current', ageMs: 0 },
+  } }).CONFIG;
+  assert.equal(real.level, 'r', 'a real warning still turns CONFIG red');
+});
+
+test('Validate config shows an amber not-checked line and labels an empty picker honestly', () => {
+  assert.match(source, /No open session/);
+  assert.match(source, /Not checked: no open DSH session\. Open a chat in DSH Web, pick it in the list, then click Validate config\./);
+  assert.match(source, /Not checked: more than one DSH session is open\. Pick one in the list, then click Validate config\./);
+  assert.match(source, /Not checked: the session has not reported its model route yet\. Try again in a moment\./);
+  const validateConfig = extractFunction('validateConfig');
+  assert.match(validateConfig, /r\.skipped/, 'the client branches on the skipped reply');
+  assert.match(validateConfig, /validationSkip/, 'the client remembers a skipped check instead of rendering red');
+  assert.match(validateConfig, /validationSkip=null/, 'a real check clears the not-checked line');
+  assert.ok(validateConfig.indexOf('validationSkip=null') < validateConfig.indexOf('/api/validate-config'),
+    'an old not-checked line is cleared before the request, so it cannot sit above a later error');
+  const skipMessage = extractFunction('validationSkipMessage');
+  assert.match(skipMessage, /code==='awaiting-route'/);
+  assert.match(skipMessage, /code==='needs-selection'/);
+});

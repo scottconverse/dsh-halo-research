@@ -115,7 +115,7 @@ test('archive hashing handles multiple chunks and a partial final chunk', () => 
 
 test('current hosts and embedded Desktop dashboard are pinned and bundled with private ownership', () => {
   const runtime=JSON.parse(fs.readFileSync(path.join(source,'runtime-package.json')));
-  assert.equal(components.version,'0.1.7');
+  assert.equal(components.version,'0.1.8');
   assert.equal(components.dsh,'0.2.2-rc.5');
   assert.ok(components.desktop.url.endsWith('/stable/deepseek-harness-0.2.2-rc.5-win-x64.exe'));
   for(const [name,pin] of Object.entries(runtime.dependencies)) if(name.startsWith('@deepseek-ai/')) assert.equal(pin,components.dsh,name);

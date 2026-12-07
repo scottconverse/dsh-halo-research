@@ -1,6 +1,6 @@
 # DSH Halo for Windows
 
-A community configuration for DeepSeek Harness with Web, the official Desktop app, embedded Mission Control and connected research tools. The complete online installer **0.1.7** incorporates the paired Strata presets, opt-in Browse, and optional TownReporter document triage using local Clef Flash. It pins Web/Desktop **0.2.2-rc.5** and creates a separate installation. This is not an official DeepSeek distribution.
+A community configuration for DeepSeek Harness with Web, the official Desktop app, embedded Mission Control and connected research tools. The complete online installer **0.1.8** incorporates the paired Strata presets, opt-in Browse, and optional TownReporter document triage using local Clef Flash. It pins Web/Desktop **0.2.2-rc.5** and creates a separate installation. This is not an official DeepSeek distribution.
 
 [Website](https://scottconverse.github.io/dsh-halo-research/) · [Documentation](docs/INSTALL-AND-RECOVER.md) · [Quick start](stack/complete-windows/README.md) · [Issues and contributions](https://github.com/scottconverse/dsh-halo-research/issues)
 
@@ -12,7 +12,7 @@ A community configuration for DeepSeek Harness with Web, the official Desktop ap
 
 ## Quick start
 
-Download [DSH Complete Windows 0.1.7](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.22/DSH-Complete-Windows-0.1.7.zip), verify its [SHA-256 checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.22/DSH-Complete-Windows-0.1.7.zip.sha256), extract it and run:
+Download [DSH Complete Windows 0.1.8](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.23/DSH-Complete-Windows-0.1.8.zip), verify its [SHA-256 checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.23/DSH-Complete-Windows-0.1.8.zip.sha256), extract it and run:
 
 ```powershell
 .\Install-DSH.cmd
@@ -37,7 +37,7 @@ Preview at `http://127.0.0.1:4178/dsh-halo-research/`. The [site guide](site/REA
 - [TownReporter Clef Flash pilot results](docs/evidence/clef-townreporter-2026-11-28/README.md)
 - [Enable TownReporter document triage](stack/complete-windows/README.md#townreporter-document-triage)
 - [Mission Control validation, Desktop goal-stop, and rename changes](docs/HALO-DSH-SESSION-CONTROLS-2026-11-28.md)
-- [Installer 0.1.7 verification receipt](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.22/VERIFICATION.json)
+- [Installer 0.1.8 verification receipt](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.23/VERIFICATION.json)
 - [Installer 0.1.4 verification and limits](docs/DSH-COMPLETE-WINDOWS-0.1.4-2026-11-19.md)
 - [Current Halo configuration](docs/HALO-CURRENT-CONFIGURATION.md)
 - [Installation and recovery](docs/INSTALL-AND-RECOVER.md)
@@ -47,7 +47,7 @@ Preview at `http://127.0.0.1:4178/dsh-halo-research/`. The [site guide](site/REA
 
 ## Project status
 
-Actively developed community configuration using upstream release-candidate software. Installer 0.1.7 includes session-aware Mission Control validation, Desktop goal-stop and session rename fixes, and the existing opt-in Clef Flash document triage on Web and Desktop 0.2.2-rc.5. The installer verification receipt and the real Clef Flash pilot record document their respective checks. Installer 0.1.4 also passed on a separate Windows 11 PC with an RTX 5060 Ti. The installer verification receipt does not cover provider sign-in or a pristine Windows image. The installer needs winget (Windows App Installer): a separate December 3, 2026 test on a clean Windows Sandbox image without winget stopped at the PowerShell 7 step and, after a manual PowerShell 7 install, at the Redlib/Python step. The pilot covers Flash 9B, with the 27B run deferred. [Release v0.3.22](https://github.com/scottconverse/dsh-halo-research/releases/tag/v0.3.22) · [5060 Ti verification and short install path](docs/evidence/complete-windows-0.1.4-5060ti-2026-11-20/README.md).
+Actively developed community configuration using upstream release-candidate software. Installer 0.1.8 includes session-aware Mission Control validation, Desktop goal-stop and session rename fixes, the "Not checked" validation result when no DSH session can be checked, and the existing opt-in Clef Flash document triage on Web and Desktop 0.2.2-rc.5. The installer verification receipt and the real Clef Flash pilot record document their respective checks. Installer 0.1.4 also passed on a separate Windows 11 PC with an RTX 5060 Ti. The installer verification receipt does not cover provider sign-in or a pristine Windows image. The installer needs winget (Windows App Installer): a separate December 3, 2026 test on a clean Windows Sandbox image without winget stopped at the PowerShell 7 step and, after a manual PowerShell 7 install, at the Redlib/Python step. The pilot covers Flash 9B, with the 27B run deferred. [Release v0.3.23](https://github.com/scottconverse/dsh-halo-research/releases/tag/v0.3.23) · [5060 Ti verification and short install path](docs/evidence/complete-windows-0.1.4-5060ti-2026-11-20/README.md).
 
 ## Contributing
 
