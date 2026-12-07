@@ -89,9 +89,8 @@ touched. All test runs used their own isolated home, profile copies and model
 server.
 
 The first batch of runs died at 18:38 local on December 5 with no crash, power
-or cap cause found; it was resumed once and finished. See the test folder
-(`C:\Users\scott\dsh-item19-model-test-2026-12-04`) for the run logs and the
-death-cause checks.
+or cap cause found; it was resumed once and finished. The run logs and the
+death-cause checks stay in the local test workdir, which is not in this repo.
 
 ## Limits
 
