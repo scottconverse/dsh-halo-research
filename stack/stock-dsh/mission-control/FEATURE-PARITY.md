@@ -22,7 +22,7 @@ All seven old tabs remain present and retain their operator purpose.
 | Models | Downloaded catalog, resident instances, origin, quantization, context, TTL, size, load/unload controls | Joins `lms ls --json` to `lms ps --json` without merging devices or duplicate instances; exact identifiers drive mutations | `data-contract`: catalog identity; `ui-contract`: model action and confirmation contracts |
 | Sessions | Workspace grouping, titles/goals, token use, context pressure, performance, running/stalled state, stop-one-session | Primary source is `session/list`; fallback reads authoritative `cwd` from the session header and preserves undecodable bucket names | `data-contract`: Typert wire names, stale state, fallback path; `ui-contract`: session surfaces |
 | Plugins | Full inventory, filters, Cordis phase, overrides, descriptions, failure/waiting/transition detail | Primary source is `pluginInventory/list`; stale retained inventory is labeled last-known and cannot produce green health | `data-contract`: RPC contract; `ui-contract`: stale inventory and empty states |
-| System | RAM, GPU pools, disk, versions, validation, memory list, LM Studio log tail | GPU/disk failures remain unknown/degraded rather than zero; validation is version-pinned and freshness-aware | `data-contract`: GPU/history/validation; `ui-contract`: watched-light behavior |
+| System | RAM, GPU pools, disk, versions, validation, memory list, LM Studio log tail | GPU/disk failures remain unknown/degraded rather than zero; validation is version-pinned and freshness-aware; a check with no DSH session to read is "Not checked", not a red result | `data-contract`: GPU/history/validation; `ui-contract`: watched-light behavior |
 | Memory | Interactive graph, list/detail, writer health, scheduled recovery status, snapshots | Reads `.dsh-stock\memory\memory.json`; missing memory is honest unavailability, malformed or inconsistent records fail closed | `data-contract`: absent/malformed graph; `ui-contract`: graph lifecycle and status |
 | Settings | Effective values, sources, compaction math, refusal rules, editable safe subset, apply result | Targets exact keys in `.dsh-stock\settings.yaml` and `.dsh-stock\.agent-presets\local\agent.cordis.yml`; changes to either document must be staged, validated, backed up, and committed together | `installer-contract`: settings refusal math; `ui-contract`: schemas, editor and dual-document route |
 
@@ -40,7 +40,7 @@ from current, trustworthy evidence.
 | `CONTEXT` | CONTEXT | Session context pressure below warning threshold | Warning at 70%; critical at 85% |
 | `DISK` | DISK | Disk query succeeded with at least 150 GB free | Warning below 150 GB; critical below 50 GB; query failure |
 | `STREAM` | STREAM | Authenticated `session/control` stream connected | Remote mux disconnected or retained stream data stale |
-| `CONFIG` | CONFIG | Latest validation succeeded and remains current | Never validated; stale result; validation error |
+| `CONFIG` | CONFIG | Latest validation succeeded and remains current | Never validated; stale result; no session to check (not checked); validation error |
 
 Clicking a light opens the relevant tab. The machine-memory key is rendered as
 `RAM` so it cannot be confused with the persistent model-memory store.
@@ -191,6 +191,10 @@ the UI must say when live values are ahead of the repository.
 - Configuration validation runs the DSH version already installed in the stock
   deployment. It is an explicit operator action, never part of the five-second
   poll.
+- When no DSH session can be checked (none open, no route yet, or no session
+  picked), Validate config does not record a failure and does not replace the
+  last real result. The panel shows an amber "Not checked" line, and the
+  CONFIG light stays amber.
 - `pluginInventory/list` is a snapshot. Mission Control refreshes it on a
   bounded cadence and labels retained data stale when refresh fails.
 - Session disk scanning is a degraded fallback. It cannot prove current running

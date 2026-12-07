@@ -1,19 +1,19 @@
-# Complete DSH for Windows — installer 0.1.7
+# Complete DSH for Windows — installer 0.1.8
 
-**Installer 0.1.7** pins Web and the official Desktop to **DSH 0.2.2-rc.5**, retains the seven-tab embedded Desktop Mission Control panel, and includes the paired Strata presets, opt-in lead-only Browse, and opt-in TownReporter document triage. Web retains its browser dashboard. Each host uses its own authenticated
+**Installer 0.1.8** pins Web and the official Desktop to **DSH 0.2.2-rc.5**, retains the seven-tab embedded Desktop Mission Control panel, and includes the paired Strata presets, opt-in lead-only Browse, and opt-in TownReporter document triage. Web retains its browser dashboard. Each host uses its own authenticated
 connection, profile and dashboard state; private ports avoid the existing Halo
 installation. Installation never pulls or invokes a model.
 
 Web's global **New Session** uses the registered Default workspace or opens the folder chooser. Sessions started from a specific project retain that folder. The Desktop package uses the stock workspace client and has no stale Verdict command registration.
 
-Mission Control’s **Validate config** checks an eligible Strata session. Select the session explicitly to validate an idle session or to choose among multiple active sessions. The check runs without inference. The shipped Strata presets use a 10-minute stream idle timeout and a compaction ratio of at most 4:1.
+Mission Control’s **Validate config** checks an eligible Strata session. Select the session explicitly to validate an idle session or to choose among multiple active sessions. The check runs without inference. The shipped Strata presets use a 10-minute stream idle timeout and a compaction ratio of at most 4:1. Mission Control (Web and Desktop) shows "Not checked" instead of red "issues found" when no DSH session can be checked, and keeps the last real result.
 
 Desktop Pause and Stop also cancel jobs owned by that session. Jobs canceled this way do not wake the agent for a follow-up turn. The opt-in Activity View and Session Tabs carry the right-click and double-click rename fixes.
 
-Download the [Windows installer 0.1.7](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.22/DSH-Complete-Windows-0.1.7.zip) and [checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.22/DSH-Complete-Windows-0.1.7.zip.sha256), or build it from source:
+Download the [Windows installer 0.1.8](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.23/DSH-Complete-Windows-0.1.8.zip) and [checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.23/DSH-Complete-Windows-0.1.8.zip.sha256), or build it from source:
 
 ```powershell
-node stack/complete-windows/build.mjs --output C:/DSH-bundles/DSH-Complete-Windows-0.1.7
+node stack/complete-windows/build.mjs --output C:/DSH-bundles/DSH-Complete-Windows-0.1.8
 # In that new bundle folder, on the destination Windows x64 machine:
 .\Install-DSH.cmd
 ```
@@ -30,7 +30,7 @@ portable-cloud installer available.
 
 ## Install on the destination PC
 
-Verify the installer 0.1.7 ZIP against its published SHA-256 checksum. Extract it into a new folder and run the following command.
+Verify the installer 0.1.8 ZIP against its published SHA-256 checksum. Extract it into a new folder and run the following command.
 
 ```powershell
 .\Install-DSH.cmd

@@ -7,6 +7,8 @@
 
 # DSH Halo history
 
+- [Mission Control not-checked validation, installer 0.1.8 (December 7, 2026)](../stack/complete-windows/README.md). Web Mission Control no longer records a red validation failure when no DSH session can be checked (none open, no route yet, or no session picked). It returns a skipped reply, keeps the last real result, shows an amber "Not checked" line, and keeps the CONFIG light amber. A session that changes mid-check still records the real finding. Desktop's generated dashboard is regenerated from the Web source, and the complete installer is 0.1.8 at release v0.3.23.
+
 - [Qwen4 fair model test and local default (December 5, 2026)](evidence/qwen4-fair-model-test-2026-12-05/README.md). Four setups, two jobs, hidden 43-check grader: Qwen4 in Ollama passed 150/150 checks, Qwen3.8 27B passed 14/150 (one machine, 3 runs per job, 16,384-token answer limit; Qwen3.8 27B's big-job failures were all that limit being spent on thinking, and a larger limit or thinking off was not tried). [Qwen4 set as the live local default](HALO-QWEN4-LOCAL-DEFAULT-2026-12-05.md) on Web and Desktop, with the cloud main default, Strata and the installer unchanged.
 
 - [Windows installer 0.1.7 needs winget (December 3, 2026)](evidence/complete-windows-0.1.7-clean-sandbox-2026-12-03/README.md). A clean Windows Sandbox image stopped at the PowerShell 7 step and then at the Redlib/Python step, both for missing winget (Windows App Installer). Docs updated; installer unchanged.

@@ -13,8 +13,8 @@ weights, and session history require separate setup or migration.
 | Web with DeepSeek cloud only | `stack/portable-cloud` | Node24+/npm, separately signed-in Ollama Cloud; no local model weights or Halo paths |
 | Understand/recover this Halo installation | Profile mirrors and deployment references below | Exact machine references; relocate paths and supply your own accounts, never blindly overwrite another home |
 
-The current complete installer is **0.1.7**, pinned to Web and Desktop
-**DSH 0.2.2-rc.5** with embedded Desktop Mission Control. [Session validation, goal-stop, and rename changes](HALO-DSH-SESSION-CONTROLS-2026-11-28.md). [Opt-in Clef Flash setup](../stack/complete-windows/README.md#townreporter-document-triage). [Download](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.22/DSH-Complete-Windows-0.1.7.zip) · [Checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.22/DSH-Complete-Windows-0.1.7.zip.sha256) · [Installation guide](../stack/complete-windows/README.md).
+The current complete installer is **0.1.8**, pinned to Web and Desktop
+**DSH 0.2.2-rc.5** with embedded Desktop Mission Control. [Session validation, goal-stop, and rename changes](HALO-DSH-SESSION-CONTROLS-2026-11-28.md). [Opt-in Clef Flash setup](../stack/complete-windows/README.md#townreporter-document-triage). [Download](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.23/DSH-Complete-Windows-0.1.8.zip) · [Checksum](https://github.com/scottconverse/dsh-halo-research/releases/download/v0.3.23/DSH-Complete-Windows-0.1.8.zip.sha256) · [Installation guide](../stack/complete-windows/README.md).
 
 If the native Redlib build fails with `FTK1011` on a long path, use the same
 verified bundle and a short, unused destination such as `%LOCALAPPDATA%\D014`.
@@ -23,7 +23,7 @@ verified bundle and a short, unused destination such as `%LOCALAPPDATA%\D014`.
 Build from a clean checkout using Node24+ (choose NEW output paths):
 
 ```powershell
-node stack/complete-windows/build.mjs --output C:/DSH-bundles/complete-0.1.7
+node stack/complete-windows/build.mjs --output C:/DSH-bundles/complete-0.1.8
 # On the destination Windows machine, in the generated bundle:
 # .\Install-DSH.cmd
 # Or PowerShell 7: .\Install-DSH.ps1 -Destination "$env:LOCALAPPDATA\D014"
