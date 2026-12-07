@@ -1,0 +1,7 @@
+﻿"variant","run","wall_min","timed_out","files_written","own_tests","hidden_score","max_msg_output_tokens","max_msg_reasoning_chars","total_reasoning_chars","assistant_messages","runaway","session_models","void"
+"v1","1","5.3","0","","none","","16384","61518","61518","1","yes","qwen4-35b-a3b-fast","0"
+"v2","1","6.1","0","","none","0/43","16384","64830","64870","2","yes","qwen4-35b-a3b-fast","0"
+"v1","2","17.4","0","src/cli.ts;src/query.ts;src/store.ts;src/wal.ts;test/cli.test.ts;test/query.test.ts;test/store.test.ts;test/wal.test.ts","pass=66 fail=0","","8898","26706","50804","35","no","qwen4-35b-a3b-fast","0"
+"v2","2","8.7","0","","none","0/43","16384","64195","64236","2","yes","qwen4-35b-a3b-fast","0"
+"v1","3","15.8","0","src/cli.ts;src/query.ts;src/store.ts;src/wal.ts;test/cli.test.ts;test/query.test.ts;test/store.test.ts;test/wal.test.ts","pass=77 fail=0","","4813","18479","51423","44","no","qwen4-35b-a3b-fast","0"
+"v3","1","21.8","0","src/cli.ts;src/query.ts;src/store.ts;src/wal.ts;test/query.test.ts;test/store.test.ts;test/wal.test.ts","pass=67 fail=4","43/43","29123","108063","114089","12","yes","qwen4-35b-a3b-fast","0"
