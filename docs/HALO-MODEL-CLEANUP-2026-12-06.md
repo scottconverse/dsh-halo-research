@@ -1,8 +1,8 @@
 # Local model cleanup (December 6, 2026)
 
-Owner approval, December 6, 2026 evening: delete unused local model files and the
-DSH profile entries that pointed at them. Each group below was approved and done
-one at a time. All deletes are permanent; the model files can be downloaded again
+On the evening of December 6, 2026, the owner approved deleting unused local model
+files and the DSH profile entries that pointed at them. The groups were approved
+and done in order. All deletes are permanent; the model files can be downloaded again
 if needed.
 
 ## Ollama models removed
@@ -40,6 +40,10 @@ Before the delete:
   too, so no list offers a model that is gone.
 - Backups of both live profiles and both sampling plugins were taken, with
   checksums and a restore note.
+- Helper-agent (`tool-subagent`) choices that named the Q6 were switched to Qwen4
+  so they do not point at a missing model: one in the Web profile
+  (`ollama-local / qwen4-35b-a3b-dsh`) and two in the Desktop profile
+  (`ollama-local / qwen4-35b-a3b-dsh:latest`).
 - Desktop's startup check passed after the edits.
 
 Kept in LM Studio: the approved Qwen 3.8 27B Q4_K_M, Qwen 3.6 35B (Q6 and Q4),
@@ -48,24 +52,23 @@ files that other local projects use were not touched.
 
 ## Disk space after
 
-- `C:` 297.8 GB free (was 191 GB that morning).
+- `C:` 297.8 GB free (was 191 GB before the cleanup).
 - `D:` 3,911 GB free.
 
 ## What was not changed
 
 - The installer is not changed by this record.
-- The live default model is not changed: Web and Desktop still use the current
+- The live default model (`agent-default-model`) is not changed: Web and Desktop still use the current
   defaults, with Qwen4 as the local default.
 - The cloud model links in Ollama are metadata only; no files were removed for
   them.
-- `agent-default-model` was not changed in either live profile.
 
 ## Limits
 
 - The Qwen 3.8 27B Q6 entries in older dated records are kept as history. They
   describe a model that is no longer installed.
-- Web and Desktop were not restarted to view the shortened model lists in the
-  app, so the pickers were not checked on screen after the cleanup.
+- The model pickers in Web and Desktop were not checked on screen after the
+  cleanup.
 - Deleted model files can only be restored by downloading them again; the
   profile backups restore the entries, not the model files.
 - The space figures are the free-space readings taken after the deletes. They

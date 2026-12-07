@@ -9,9 +9,9 @@ task spec is pinned in the fair-test folder as
 
 ## The question
 
-In the fair test, every M3 J2 run ended with one assistant message at exactly the
-16,384-token per-response cap, spent almost entirely on thinking, and wrote no
-code. A second coding agent harness on the same machine, using the same server
+In the fair test, every M3 J2 run had one assistant message that hit exactly the
+16,384-token per-response cap, spent almost entirely on thinking, and no run
+wrote code. A second coding agent harness on the same machine, using the same server
 preset, had completed the same job. The question was which difference made the
 difference: the task text, the sampling settings, or the output cap.
 
@@ -66,10 +66,12 @@ the fair test, run only on the pinned-spec variants.
 
 ## Reading
 
-- **The output cap is the main cause.** V3, with the cap raised to 65,536, passed
-  all 43 hidden checks. Its largest single answer was 29,123 output tokens, so
-  under the 16,384 cap that answer would have been cut off. The thinking was
-  still long — 108,063 characters at most in one message — but it fit.
+- **The output cap is the likely main cause (one run).** V3, with the cap raised
+  to 65,536, passed all 43 hidden checks. Its largest single answer was 29,123
+  output tokens, so under the 16,384 cap that answer would have been cut off.
+  The thinking was still long (108,063 characters at most in one message), so
+  the run still counts as runaway; it fit only because the cap was larger. Its
+  own tests had 67 passes and 4 failures.
 - **Turning off the sampling plugin did not help.** Both V2 runs still ran away
   and scored 0/43, so the live sampling values were not the cause.
 - **The looser task text helped in 2 of 3 runs.** V1 r2 and r3 wrote code and
@@ -77,8 +79,10 @@ the fair test, run only on the pinned-spec variants.
   The loose task has no hidden score, so these are not passes on the pinned
   spec.
 
-Plain reading: the per-answer output cap of 16,384 tokens is the main reason M3
-failed J2 in the fair test. Changing sampling alone did not fix it. A shorter,
+Plain reading: the per-answer output cap of 16,384 tokens is the likely main
+reason M3 failed J2 in the fair test. This rests on one V3 run. The other
+harness also used a different system prompt and tools, which this test did not
+change. Changing sampling alone did not fix it. A shorter,
 looser task reduces the chance but does not remove it.
 
 ## What was not changed
