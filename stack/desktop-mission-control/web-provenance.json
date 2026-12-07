@@ -1,8 +1,8 @@
 {
   "source": "stack/stock-dsh/mission-control/mission-control.mjs",
-  "sourceSha256": "5eafbf81dcc591fe5b6b30a6159e365195ae4b13655f6bfdf209b66c493abf6b",
+  "sourceSha256": "27b8807680aaa7174c581dce6843b3a21bb71c0298763f4d2dde6474af4aa537",
   "candidate": "stack/desktop-mission-control/dashboard.mjs",
-  "candidateSha256": "0b685cfe86b3aa270ad6cff3e6f07216012b6a377ee329940041bfaeeb2c1b33",
+  "candidateSha256": "4204106d445dd65ebb84a55751ffe69001da91ac2805efd111285c777d2fe771",
   "sharedWebSourceChanged": false,
   "method": "Reuse complete Web dashboard; adapt current Desktop host transport, paths, framing and owned lifecycle. No automatic model recovery."
 }
