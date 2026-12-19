@@ -35,13 +35,20 @@ test('pristine installed SDK backup receives exactly the scoped opt-out', () => 
   const pristine = readFileSync(new URL(`../runtime-patch-backups/pi-ai-${PATCHED_VERSION}-simple-options.js.original`, import.meta.url), 'utf8');
   assert.ok(!pristine.includes(OPT_OUT));
   const patched = patchSource(pristine);
-  assert.ok(patched.includes(`process.env.${OPT_OUT} === "1"`));
+  const guard = [
+    '    // Halo DSH: explicit output budgets must not be overwritten by a character estimate.',
+    `    if (process.env.${OPT_OUT} === "1")`,
+    '        return Math.max(MIN_MAX_TOKENS, maxTokens);',
+    '',
+  ].join('\n');
+  const clamp = 'export function clampMaxTokensToContext(model, context, maxTokens) {\n';
+  assert.equal(patched, pristine.replace(clamp, clamp + guard));
+  assert.equal(patched, readFileSync(join(sdk, 'dist/api/simple-options.js'), 'utf8'));
   assert.equal(patchSource(patched), patched);
-  assert.ok(patched.includes('model.contextWindow - estimateContextTokens(context).tokens - CONTEXT_SAFETY_TOKENS'));
 });
 
-test('upstream clamp reproduces 70 tokens; DSH opt-out preserves 24K even at estimated overflow', async () => {
-  await withOptOut(undefined, () => assert.equal(clampMaxTokensToContext(model, context, 24576), 70));
+test('the pinned SDK clamps near the context limit and the DSH opt-out preserves 24K', async () => {
+  await withOptOut(undefined, () => assert.equal(clampMaxTokensToContext(model, context, 24576), 1));
   await withOptOut('1', () => {
     assert.equal(clampMaxTokensToContext(model, context, 24576), 24576);
     assert.equal(clampMaxTokensToContext(model, { messages: [{ role: 'user',
@@ -86,7 +93,7 @@ test('installed DSH adapter keeps real 64K metadata and sends the configured 24K
     try {
       let adapter;
       apply({ get: name => name === 'credentials' ? { resolve: async () => ({ value: 'test-only' }) } : undefined,
-        fiber: { entry: { options: { id: 'llm-pi-ai' } } }, on() {},
+        fiber: { entry: { options: { id: 'llm-pi-ai' } } }, on() {}, waterfall(_event, _request, _headers, fallback) { return fallback(); },
         inject() {}, logger: console, llm: { registerConfigurableProviders() { return { replace() {} }; },
           registerModelDiscovery() {}, registerAdapter(_routes, value) { adapter = value; return { replace() {} }; } } },
         Config({ providers: { 'web-fast': { api: 'openai-completions',

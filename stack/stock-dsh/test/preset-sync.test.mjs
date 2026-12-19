@@ -82,7 +82,7 @@ test('relative module paths and !!js tags survive mirror generation', () => {
   }
 });
 
-test('default delegation uses main Ollama route and preserves optional LM Studio choices', () => {
+test('fast-first delegates to local Qwen while the lead keeps its cloud route', () => {
   const { presets } = readEmbeddedPresets();
   const fastFirst = presets.find((preset) => preset.presetId === 'fast-first');
   const delegation = fastFirst.plugins.toJSON().find((row) => row.id === 'delegation');
@@ -102,8 +102,8 @@ test('default delegation uses main Ollama route and preserves optional LM Studio
     { provider: 'web-fallback', model: 'halo/qwen3.8-27b-q6-fast' },
   ]);
   const main = parseDocument(profile).toJSON().find(row => row.id === 'agent-default-model').config;
-  assert.equal(subagent.config.agentOptions.provider, main.provider);
-  assert.equal(subagent.config.agentOptions.model, main.model);
+  assert.equal(main.provider, 'ollama');
+  assert.equal(main.model, 'deepseek-v4.1-flash:1017-cloud');
 });
 
 test('checkPresets reports drift without mutating the mirror', () => {

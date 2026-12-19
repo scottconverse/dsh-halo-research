@@ -39,7 +39,7 @@ function adapterContext() {
       ? { resolve: async () => ({ value: 'test-only' }) }
       : undefined,
     fiber: { entry: { options: { id: 'llm-pi-ai' } } },
-    on() {},
+    on() {}, waterfall(_event, _request, _headers, fallback) { return fallback(); },
     inject() {},
     logger: { warn() {}, error() {}, info() {}, debug() {} },
     llm: {

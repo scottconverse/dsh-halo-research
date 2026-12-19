@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 
 const NODE = 'C:/Program Files/nodejs/node.exe';
-const WIGOLO = 'C:/Users/scott/Desktop/Code/wigolo/dist/index.js';
+const WIGOLO = 'C:/Users/scott/Documents/Codex/2026-11-10/dsh-stack-rc1/wigolo/dist/index.js';
 const REDDIT_PARSER = 'C:/Users/scott/.agents/skills/reddit-search/scripts/reddit_extract.py';
 
 function run(file, args, signal, input) {

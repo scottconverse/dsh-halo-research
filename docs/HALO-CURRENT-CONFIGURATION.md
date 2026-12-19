@@ -1,3 +1,26 @@
+## November 19, 2026 — DSH Web rc.5 launcher repair
+
+Web uses separate installed-preset recovery copies and verifies the reviewed rc.5 runtime patches before startup. `Launch-StockDSH.ps1 -NoOpen` starts the normal launcher chain without opening Chrome. A temporary Windows task with an isolated data directory returned the authenticated Web page and application script and confirmed the Mission Control build. See [the implementation record](HALO-DSH-IMPLEMENTATION-2026-11-19-WEB-LAUNCH.md).
+
+## November 10, 2026 — DSH 0.2.2-rc.1 rollout
+
+Web and Desktop are installed on upstream 0.2.2-rc.1 with the existing Halo patches. Desktop started on the Halo home with all eight matching official add-ons installed. Web served its authenticated page and application module after cutover, and Mission Control reconnected. Both profiles retain Activity View, MCP Settings, Session Tabs, and the shared triad source. Both have the updated xAI OAuth package pin.
+
+Web uses Wigolo 0.3.1 through its research fallback. Desktop points its on-demand research skill to the same build, and the configured command returned HTTP 200 in a fresh fetch. Both saved Wigolo MCP entries point to 0.3.1 and are disabled. Desktop chat verification remains pending. Strata 0.1.59 components were verified in staging, and the native installation still needs verification. Strata is unloaded. Isolated checks of both installed DSH adapters sent Medium and a 32,768-token cap. Desktop was checked with a short request, and live Local Qwen generation remains unverified.
+
+The XERJ rc.101 and signed Verdict 1.1.0 binaries are installed side by side. XERJ still uses the existing live engine and index. Verdict recording is off. Redlib and Ollama cutovers remain open. The installed LM Studio executable reports 0.4.26+4.
+
+## November 5, 2026 - Shared knowledge library
+
+Web and Desktop now have knowledge-ingest and knowledge-query in their existing
+native skill roots. Both use `C:/Users/scott/Documents/DSH Knowledge Library`.
+No existing notes/receipts were imported or changed. Profiles, models/defaults,
+goal state and all pre-existing skills remain byte-identical (119 captured files).
+No extra agents, automation, services, model calls, host restarts or Strata startup.
+Native-provider discovery/loading for both installed configurations and one public
+source ingestion/read-only retrieval passed; no live chat quality claim is made.
+Usage, preservation, concurrency limits and recovery: [HALO-DSH-IMPLEMENTATION-2026-11-05-KNOWLEDGE.md](HALO-DSH-IMPLEMENTATION-2026-11-05-KNOWLEDGE.md).
+
 ## November 3, 2026 — Web and Desktop rc.5
 
 Both installed DSH hosts now use upstream 0.2.1-rc.5. Desktop's idle installation, optional official profile dependencies and the same six existing Halo archive repairs are complete. Its visible one-turn cloud chat and PowerShell tool check passed. Existing goals and shared triad source were preserved; no triad was restarted. Local Qwen retains Medium/32K configuration, while Strata deliberately remains off. Desktop's temporary acceptance model selection was restored explicitly; 118 captured files are byte-identical, with one profile default-model serialization difference disclosed in the report. See [Desktop upgrade and receipts](HALO-DESKTOP-RC5-UPGRADE-2026-11-03.md) and [Web upgrade](HALO-WEB-RC5-UPGRADE-2026-11-03.md). Earlier dated snapshots below remain historical.
@@ -510,3 +533,8 @@ DSH Web now runs official latest 0.2.1-rc.5 with the existing pi-ai 1.0.2 pin an
 ## Desktop Mission Control — November 13, 2026
 
 Full Web dashboard is embedded in the native Desktop sidebar on the next normal launch: Overview, Models, Sessions, Plugins, System, Memory, Settings. Desktop owns loopback3091; Web remains3090. Current Desktop host authentication and Desktop profile paths are used. Automatic model recovery remains owned by Web; opening the panel does not load models. Five affected tests and all seven tabs passed on actual rc.1 host with headless Chromium and an isolated metadata-only profile; no working-profile launch or inference. Rollback removes only the additive desktop-mission-control profile block. See HALO-DSH-IMPLEMENTATION-2026-11-13-DESKTOP-MISSION-CONTROL.md for evidence and recovery.
+
+
+## Claude provider repair - November 14, 2026
+
+Native Claude discovery now supports the installed Scoop/npm executable; a read-only probe confirms claude.ai authentication. Web/Desktop catalogs match (Opus 5.5, Sonnet 5.5, Haiku 4.5/5.5). No default change, app launch or inference. Effective on next normal launch; account access to each model was not tested. See [HALO-DSH-IMPLEMENTATION-2026-11-14-CLAUDE.md](HALO-DSH-IMPLEMENTATION-2026-11-14-CLAUDE.md).

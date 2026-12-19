@@ -248,7 +248,7 @@ function dataContractFunctions() {
   assert.notEqual(end, -1, 'data contract end marker is present');
   assert.ok(end > start, 'data contract markers are ordered');
   const body = source.slice(start + startMark.length, end);
-  return new Function('fs', 'path', `${body}\nreturn { parseMemoryFile, selectNewestLogFile, selectDecodeObservation, describeValidationFreshness, parseValidationDiagnostics, describeRouteRuntime, normalizeHistoryRow, pruneHistoryLines, parseGpuCounterOutput, describeFileFreshness, downsampleHistoryRows, summarizeStalledSessions, sessionActivityState, describeCacheState, describeMuxState, readSnapshotCadence, selectLatestCompletedSession: typeof selectLatestCompletedSession === 'function' ? selectLatestCompletedSession : undefined, resolveExactResidentRole: typeof resolveExactResidentRole === 'function' ? resolveExactResidentRole : undefined, modelStateMatches: typeof modelStateMatches === 'function' ? modelStateMatches : undefined };`)(fs, path);
+  return new Function('fs', 'path', `${body}\nreturn { parseMemoryFile, selectNewestLogFile, selectDecodeObservation, describeValidationFreshness, notRunnableValidationReason: typeof notRunnableValidationReason === 'function' ? notRunnableValidationReason : undefined, asNotCheckedValidation: typeof asNotCheckedValidation === 'function' ? asNotCheckedValidation : undefined, parseValidationDiagnostics, describeRouteRuntime, normalizeHistoryRow, pruneHistoryLines, parseGpuCounterOutput, describeFileFreshness, downsampleHistoryRows, summarizeStalledSessions, sessionActivityState, describeCacheState, describeMuxState, readSnapshotCadence, selectLatestCompletedSession: typeof selectLatestCompletedSession === 'function' ? selectLatestCompletedSession : undefined, resolveExactResidentRole: typeof resolveExactResidentRole === 'function' ? resolveExactResidentRole : undefined, modelStateMatches: typeof modelStateMatches === 'function' ? modelStateMatches : undefined };`)(fs, path);
 }
 
 test('malformed memory JSON fails closed instead of reporting a healthy graph', () => {
@@ -736,7 +736,9 @@ test('snapshot cadence comes from snapshot filenames, not copied file mtimes', (
 test('backend routes wire the data contracts and disable API caching', () => {
   assert.match(source, /parseMemoryFile\(MEMORY_FILE\)/);
   assert.match(source, /selectNewestLogFile\(LMSTUDIO_LOGS\)/);
-  assert.match(source, /parseValidationDiagnostics\(combined\)/);
+  assert.match(source, /validationSession\(await listSessionsApi\(\), sessionId\)/);
+  assert.match(source, /dshRpc\('agentPresets\/read', \{ agentPreset: sessionTarget.preset \}\)/);
+  assert.match(source, /validateSessionSettings\(profile, preset, sessionTarget\)/);
   assert.match(source, /summarizeStalledSessions\(sc\.sessions \|\| \[\]\)/);
   assert.match(source, /startsWith\('\/api\/'\).*cache-control.*no-store/);
   assert.match(source, /gpu\.ok \? gib\(gpu\.dedicatedBytes\) : null/);
@@ -809,4 +811,224 @@ test('Ollama remote metadata exempts only the matching cloud route from local re
   const local = describeRouteRuntime({ provider: 'ollama-local', runtime: 'ollama', model: 'qwen3.8:27b-q6_K' }, [], inventory);
   assert.equal(local.residencyApplicable, true);
   assert.match(local.warning, /not resident/);
+});
+
+function between(source, start, end) {
+  const first = source.indexOf(start);
+  const last = source.indexOf(end, first + start.length);
+  assert.ok(first >= 0 && last > first);
+  return source.slice(first, last);
+}
+
+test('config validation follows the active session and its model-specific compaction policy', async () => {
+  const helperSource = between(source, 'function validationSession(', '// The whitelist IS the write policy');
+  const routeSource = between(source, "    if (req.method === 'POST' && url.pathname === '/api/validate-config') {",
+    "    if (req.method === 'POST' && url.pathname === '/api/action/load-model') {");
+  const makeRoute = new Function('dependencies', helperSource + `
+    const { actionAuthorized, configurationFingerprint, dshRpc, fs, installedDshVersion,
+      listSessionsApi, readBody, requireFromStockDsh, writeState } = dependencies;
+    const PROFILE_FILE = 'fixture.json';
+    return async (req, res, url) => { ${routeSource} };
+  `);
+  const qwen = { sessionId: 'session-qwen', preset: 'local', claimsRunning: true,
+    provider: 'strata-local', model: 'qwen', nextSelection: { provider: 'ollama', model: 'deepseek' } };
+  const deepseek = { sessionId: 'session-deepseek', preset: 'local', claimsRunning: false,
+    provider: 'ollama', model: 'deepseek' };
+  const profile = [
+    { id: 'agent-default-model', config: { provider: 'ollama', model: 'deepseek' } },
+    { id: 'llm-pi-ai', config: { providers: {
+      'strata-local': { models: [{ id: 'qwen', contextWindow: 131072, maxTokens: 32768 }] },
+      ollama: { models: [{ id: 'deepseek', contextWindow: 1048576, maxTokens: 65536 }] },
+    } } },
+  ];
+  const config = { thresholdRatio: 0.7, retainRatio: 0.25, headroomTokens: 8192, maxTokens: 8192 };
+  const preset = [{ id: 'compaction', config: [{ id: 'compaction-basic', config }] }];
+  let sessions = [deepseek, qwen];
+  let result;
+  const route = makeRoute({
+    actionAuthorized: () => true, configurationFingerprint: () => 'fixture-hash',
+    dshRpc: async (method, args) => {
+      assert.equal(method, 'agentPresets/read');
+      assert.equal(args.agentPreset, 'local');
+      return { content: JSON.stringify(preset) };
+    },
+    fs: { readFileSync: () => JSON.stringify(profile) }, installedDshVersion: () => 'fixture',
+    listSessionsApi: async () => sessions, readBody: async req => req.body,
+    requireFromStockDsh: () => ({ parse: JSON.parse }), writeState: () => {},
+  });
+  const validate = async body => {
+    await route({ method: 'POST', body }, { writeHead: () => {}, end: data => { result = JSON.parse(data); } },
+      { pathname: '/api/validate-config' });
+    return result;
+  };
+  const before = await validate({});
+  assert.equal(before.target.provider, 'strata-local');
+  assert.equal(before.timeout, 300000);
+  assert.equal(before.compaction.ratio, 8);
+  assert.equal(before.warnings.length, 2);
+
+  profile[1].config.providers['strata-local'].streamIdleTimeoutMs = 600000;
+  config.modelPolicies = [{ provider: 'strata-local', model: 'qwen', retainRatio: 0.6 }];
+  const after = await validate({});
+  assert.equal(after.ok, true);
+  assert.equal(after.timeout, 600000);
+  assert.deepEqual(after.compaction, { trigger: 90112, retain: 58982, summary: 8192, ratio: 31130 / 8192 });
+  assert.equal((await validate({ sessionId: 'session-deepseek' })).target.provider, 'ollama');
+  sessions = [{ ...deepseek, claimsRunning: true }, qwen];
+  const needPick = await validate({});
+  assert.equal(needPick.ok, null);
+  assert.equal(needPick.skipped, true, 'an ambiguous session pick checked nothing');
+  assert.equal(needPick.code, 'needs-selection');
+  assert.deepEqual(needPick.warnings, []);
+  sessions = [];
+  const skipped = await validate({});
+  assert.equal(skipped.ok, null);
+  assert.equal(skipped.skipped, true, 'no open session is "not checked", not a red result');
+});
+
+test('a validation click with no open session is skipped and keeps the last real result', async () => {
+  const helperSource = between(source, 'function validationSession(', '// The whitelist IS the write policy');
+  const routeSource = between(source, "    if (req.method === 'POST' && url.pathname === '/api/validate-config') {",
+    "    if (req.method === 'POST' && url.pathname === '/api/action/load-model') {");
+  const makeRoute = new Function('dependencies', helperSource + `
+    const { actionAuthorized, configurationFingerprint, dshRpc, fs, installedDshVersion,
+      listSessionsApi, readBody, requireFromStockDsh, writeState } = dependencies;
+    const PROFILE_FILE = 'fixture.json';
+    return async (req, res, url) => { ${routeSource} };
+  `);
+  let sessions = [];
+  let reply;
+  const writes = [];
+  const route = makeRoute({
+    actionAuthorized: () => true, configurationFingerprint: () => 'fixture-hash',
+    dshRpc: async () => { throw new Error('a skipped check must not read presets'); },
+    fs: { readFileSync: () => '[]' }, installedDshVersion: () => 'fixture',
+    listSessionsApi: async () => sessions, readBody: async req => req.body,
+    requireFromStockDsh: () => ({ parse: JSON.parse }),
+    writeState: patch => writes.push(patch),
+  });
+  const validate = async body => {
+    await route({ method: 'POST', body }, { writeHead: () => {}, end: data => { reply = JSON.parse(data); } },
+      { pathname: '/api/validate-config' });
+    return reply;
+  };
+
+  const empty = await validate({});
+  assert.equal(empty.skipped, true);
+  assert.equal(empty.ok, null);
+  assert.equal(empty.code, 'no-session');
+  assert.equal(empty.reason, 'Choose a session with a recorded model route.');
+  assert.deepEqual(empty.warnings, []);
+  assert.deepEqual(writes, [], 'a skipped check must not overwrite the last real validation');
+
+  sessions = [{ sessionId: 'session-wait', preset: 'local', claimsRunning: true }];
+  const waiting = await validate({});
+  assert.equal(waiting.skipped, true);
+  assert.equal(waiting.code, 'awaiting-route');
+  assert.equal(waiting.reason, 'Waiting for this session to report its model route and preset.');
+  assert.deepEqual(writes, [], 'waiting for a route is also not checked');
+
+  // More than one running session and none picked: the click checked nothing.
+  sessions = [
+    { sessionId: 'session-a', preset: 'local', claimsRunning: true, provider: 'p', model: 'm' },
+    { sessionId: 'session-b', preset: 'local', claimsRunning: true, provider: 'p', model: 'm' },
+  ];
+  const ambiguous = await validate({});
+  assert.equal(ambiguous.skipped, true);
+  assert.equal(ambiguous.ok, null);
+  assert.equal(ambiguous.code, 'needs-selection');
+  assert.equal(ambiguous.reason, 'Choose the session to validate.');
+  assert.deepEqual(writes, [], 'an ambiguous pick must not overwrite the last real validation');
+
+  // Everything else is still a real, recorded failure.
+  sessions = [{ sessionId: 'session-bad', preset: 'local', claimsRunning: true, provider: 'p', model: 'm' }];
+  const failed = await validate({});
+  assert.equal(failed.ok, false);
+  assert.equal(failed.skipped, undefined);
+  assert.equal(writes.length, 1, 'a genuine validation error is still stored');
+});
+
+test('a legacy no-session validation record reads as not checked, real warnings stay red', () => {
+  const { asNotCheckedValidation } = dataContractFunctions();
+  const legacyNoSession = { when: 1000, ok: false, warnings: ['Choose a session with a recorded model route.'], mode: 'session' };
+  const legacyWaiting = { when: 1000, ok: false, warnings: ['Waiting for this session to report its model route and preset.'], mode: 'session' };
+  const legacyAmbiguous = { when: 1000, ok: false, warnings: ['Choose the session to validate.'], mode: 'session' };
+  const mapped = asNotCheckedValidation(legacyNoSession);
+  assert.equal(mapped.ok, null);
+  assert.equal(mapped.skipped, true);
+  assert.equal(mapped.reason, 'Choose a session with a recorded model route.');
+  assert.deepEqual(mapped.warnings, []);
+  assert.deepEqual(mapped.freshness, { state: 'never', ageMs: null });
+  assert.equal(asNotCheckedValidation(legacyWaiting).skipped, true);
+  assert.equal(asNotCheckedValidation(legacyAmbiguous).skipped, true,
+    'an old ambiguous-pick record is "not checked" too');
+
+  assert.equal(asNotCheckedValidation({ when: 1000, ok: false, warnings: ['stream idle timeout too low'] }), null,
+    'a real warning is not reclassified');
+  assert.equal(asNotCheckedValidation({ when: 1000, ok: false, warnings: ['Choose a session with a recorded model route.'], target: { sessionId: 'session-a' } }), null,
+    'a targeted failure is not reclassified');
+  assert.equal(asNotCheckedValidation({ when: 1000, ok: true, warnings: [] }), null);
+});
+
+test('a session that closes mid-check keeps the real findings instead of turning skipped', async () => {
+  const helperSource = between(source, 'function validationSession(', '// The whitelist IS the write policy');
+  const routeSource = between(source, "    if (req.method === 'POST' && url.pathname === '/api/validate-config') {",
+    "    if (req.method === 'POST' && url.pathname === '/api/action/load-model') {");
+  const makeRoute = new Function('dependencies', helperSource + `
+    const { actionAuthorized, configurationFingerprint, dshRpc, fs, installedDshVersion,
+      listSessionsApi, readBody, requireFromStockDsh, writeState } = dependencies;
+    const PROFILE_FILE = 'fixture.json';
+    return async (req, res, url) => { ${routeSource} };
+  `);
+  const running = { sessionId: 'session-live', preset: 'local', claimsRunning: true, provider: 'p', model: 'm' };
+  const profile = [{ id: 'llm-pi-ai', config: { providers: { p: {
+    streamIdleTimeoutMs: 600000, models: [{ id: 'm', contextWindow: 131072, maxTokens: 8192 }],
+  } } } }];
+  const preset = [{ id: 'compaction', config: [{ id: 'compaction-basic', config: {
+    thresholdRatio: 0.7, retainRatio: 0.25, headroomTokens: 8192, maxTokens: 32768,
+  } }] }];
+  let listCalls = 0;
+  let secondList;
+  let reply;
+  const writes = [];
+  const route = makeRoute({
+    actionAuthorized: () => true, configurationFingerprint: () => 'fixture-hash',
+    dshRpc: async () => ({ content: JSON.stringify(preset) }),
+    fs: { readFileSync: () => JSON.stringify(profile) }, installedDshVersion: () => 'fixture',
+    listSessionsApi: async () => { listCalls += 1; return listCalls === 1 ? [running] : secondList(); },
+    readBody: async req => req.body,
+    requireFromStockDsh: () => ({ parse: JSON.parse }),
+    writeState: patch => writes.push(patch),
+  });
+  const validate = async body => {
+    await route({ method: 'POST', body }, { writeHead: () => {}, end: data => { reply = JSON.parse(data); } },
+      { pathname: '/api/validate-config' });
+    return reply;
+  };
+
+  // The session closed while the check was running.
+  listCalls = 0;
+  secondList = () => [];
+  const closed = await validate({});
+  assert.equal(closed.ok, false, 'a finished check is not downgraded to "not checked"');
+  assert.equal(closed.skipped, undefined);
+  assert.deepEqual(closed.warnings, ['Desktop configuration or session route changed during validation. Run the check again.']);
+  assert.equal(writes.length, 1, 'the real finding is still recorded');
+
+  // The session lost its route while the check was running.
+  listCalls = 0;
+  secondList = () => [{ sessionId: 'session-live', preset: 'local', claimsRunning: true }];
+  const lostRoute = await validate({});
+  assert.equal(lostRoute.ok, false);
+  assert.equal(lostRoute.skipped, undefined);
+  assert.match(lostRoute.warnings.join(' '), /configuration or session route changed during validation/);
+  assert.equal(writes.length, 2);
+
+  // A clean check still succeeds and records nothing new about a change.
+  listCalls = 0;
+  secondList = () => [running];
+  const clean = await validate({});
+  assert.equal(clean.ok, true);
+  assert.deepEqual(clean.warnings, []);
+  assert.equal(writes.length, 3);
 });

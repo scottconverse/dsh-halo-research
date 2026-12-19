@@ -1,4 +1,11 @@
+<!-- Shared knowledge library 2026-11-05 -->
+- [Shared knowledge library for Web and Desktop](HALO-DSH-IMPLEMENTATION-2026-11-05-KNOWLEDGE.md): two native skills,
+  source-linked Markdown, unchanged settings/goals/notes, native-provider acceptance,
+  and explicit live-chat/concurrency limits. No agents or automation added.
+
 # DSH Halo history
+
+- [Web rc.5 normal launcher repair (November 19)](HALO-DSH-IMPLEMENTATION-2026-11-19-WEB-LAUNCH.md) — private preset recovery, pinned runtime guards, authenticated headless startup.
 
 - [Desktop rc.5 installation and visible acceptance (November 3)](HALO-DESKTOP-RC5-UPGRADE-2026-11-03.md): official installer, six retained Halo repairs, optional dependency alignment, preserved goals, one visible cloud/tool check and explicit profile serialization limit.
 
@@ -145,3 +152,10 @@ The [October 15 work record](HALO-GUFO-WORK-RECORD-2026-10-15.md) covers Gufo an
 - [Halo v0.3.12 portable-installer release](../RELEASE-NOTES-v0.3.12.md): existing installer0.1.0 ZIP, complete installation instructions and checksums; completed native evidence reused, no new tests or runtime/settings changes.
 
 - [Full Web Mission Control embedded in Desktop (November 13)](HALO-DSH-IMPLEMENTATION-2026-11-13-DESKTOP-MISSION-CONTROL.md): seven tabs, current Desktop host authentication, headless-only acceptance, additive deployment and rollback.
+
+
+## Claude provider repair - November 14, 2026
+
+Native Claude discovery now supports the installed Scoop/npm executable; a read-only probe confirms claude.ai authentication. Web/Desktop catalogs match (Opus 5.5, Sonnet 5.5, Haiku 4.5/5.5). No default change, app launch or inference. Effective on next normal launch; account access to each model was not tested. See [HALO-DSH-IMPLEMENTATION-2026-11-14-CLAUDE.md](HALO-DSH-IMPLEMENTATION-2026-11-14-CLAUDE.md).
+
+- 2026-11-22 — [Neutral workspace selection for New Session](../stack/neutral-workspace/README.md). Installed in Halo Web and verified headlessly. Desktop candidate staged.

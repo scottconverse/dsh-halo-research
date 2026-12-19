@@ -373,6 +373,29 @@ function describeValidationFreshness(validation, now = Date.now(), currentFinger
     ...(ageMs > 24 * 3600000 ? { reason: 'validation is older than 24 hours' } : {}) };
 }
 
+// Validation that could not run because no DSH session was open (or its route
+// was not reported yet) is not a configuration finding. Older builds stored
+// that case as ok:false with no target; recognise it so it reads as "not
+// checked" instead of a red result.
+const VALIDATION_NOT_RUNNABLE_MESSAGES = [
+  'Choose a session with a recorded model route.',
+  'Waiting for this session to report its model route and preset.',
+  'Choose the session to validate.',
+];
+function notRunnableValidationReason(record) {
+  if (!record || record.ok !== false || record.target) return null;
+  if (!Array.isArray(record.warnings) || record.warnings.length !== 1) return null;
+  return VALIDATION_NOT_RUNNABLE_MESSAGES.includes(record.warnings[0]) ? record.warnings[0] : null;
+}
+// Normalise a legacy no-session failure to "not checked": ok null, never-run
+// freshness, no warning rows. Returns null when the record is a real result.
+function asNotCheckedValidation(record) {
+  const reason = notRunnableValidationReason(record);
+  return reason
+    ? { ...record, ok: null, skipped: true, reason, warnings: [], freshness: describeValidationFreshness(null) }
+    : null;
+}
+
 function parseValidationDiagnostics(text, max = 50) {
   const diagnostics = [];
   const seen = new Set();
@@ -2157,9 +2180,20 @@ async function catalog() {
 
 // ─────────────────────────── status() — the 5 s poll ───────────────────────────
 
+async function strataWorkerReady() {
+  try {
+    const response = await fetch('http://127.0.0.1:8082/v1/models', { signal: AbortSignal.timeout(1500) });
+    if (!response.ok) return false;
+    const { data } = await response.json();
+    return Array.isArray(data) && data.some(model => model.id === 'qwen3.8-flash-next-iq3_s');
+  } catch {
+    return false;
+  }
+}
+
 async function status() {
-  const [dshUp, lmUp, models, runtime, lmsVer, gpu, disk, linkStatus, snapshotTask, ollama] = await Promise.all([
-    tcpCheck(3080), tcpCheck(1234), lmsPs(), lmsRuntimeLs(), lmsVersionStr(), gpuMemory(), diskUsage(), getLinkStatus(), memorySnapshotTaskState(), ollamaResidents(),
+  const [dshUp, lmUp, models, runtime, lmsVer, gpu, disk, linkStatus, snapshotTask, ollama, workerReady] = await Promise.all([
+    tcpCheck(3080), tcpCheck(1234), lmsPs(), lmsRuntimeLs(), lmsVersionStr(), gpuMemory(), diskUsage(), getLinkStatus(), memorySnapshotTaskState(), ollamaResidents(), strataWorkerReady(),
   ]);
   // Today totals and context selection need the complete session inventory,
   // not whichever 50 happen to sort first. The UI still renders a short slice.
@@ -2230,6 +2264,7 @@ async function status() {
     node: process.version,
     services: {
       cockpit: dshUp,
+      strata5070Worker: workerReady,
       lmstudio: lmUp,
       lmsCli: models !== null,
       dshVersionPin: installedDshVersion(),
@@ -2326,9 +2361,13 @@ async function status() {
     },
     disk: { ok: disk.ok, usedGB: gb(diskCache.usedBytes), freeGB: gb(diskCache.freeBytes), totalGB: gb(diskCache.usedBytes + diskCache.freeBytes) },
     machineTotalRamGiB: Math.round(MACHINE_TOTAL_RAM / 1073741824),
-    validation: state.lastValidation
-      ? { ...state.lastValidation, freshness: describeValidationFreshness(state.lastValidation, Date.now(), configurationFingerprint()) }
-      : { when: null, ok: null, warnings: [], freshness: describeValidationFreshness(null) },
+    validation: (() => {
+      const raw = state.lastValidation;
+      if (!raw) return { when: null, ok: null, warnings: [], freshness: describeValidationFreshness(null) };
+      const notChecked = asNotCheckedValidation(raw);
+      if (notChecked) return notChecked;
+      return { ...raw, freshness: sessionValidationFreshness(raw, sc.sessions || []) };
+    })(),
     historySpark: readHistorySpark(40).map(h => h.decodeTps),
   };
 }
@@ -2585,6 +2624,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.85rem}
 <div class="card"><h2>Disk C:</h2><div id="sys-disk"></div></div>
 <div class="card"><h2>Versions</h2><div id="sys-versions"></div></div>
 <div class="card"><h2>Config validation</h2>
+<select id="validation-session" aria-label="Session to validate"><option value="">Active session</option></select>
 <button onclick="validateConfig()">Validate config</button>
 <div id="sys-validate" role="status" aria-live="polite">validation not run this view</div></div>
 </div>
@@ -2679,6 +2719,18 @@ function fmtTtl(ttlMs,lastUsedTime){
 
 var currentTab='overview';
 var lastStatus=null;
+// Set when the last Validate config click had nothing to check (no open DSH
+// session, or its route was not reported yet). Cleared by a real check.
+var validationSkip=null;
+function validationSkipMessage(skip){
+  if(skip&&skip.code==='no-session')
+    return 'Not checked: no open DSH session. Open a chat in DSH Web, pick it in the list, then click Validate config.';
+  if(skip&&skip.code==='needs-selection')
+    return 'Not checked: more than one DSH session is open. Pick one in the list, then click Validate config.';
+  if(skip&&skip.code==='awaiting-route')
+    return 'Not checked: the session has not reported its model route yet. Try again in a moment.';
+  return 'Not checked: '+String((skip&&(skip.reason||skip.message))||'waiting for a session to report its model route and preset.');
+}
 
 // gauntlet UX-2: every control carries an id + a real <label>, and numeric fields
 // declare type="number". Without them a screen reader announced seven unlabelled
@@ -3031,7 +3083,8 @@ function computeLights(s){
   // CONFIG — a successful validation is evidence only while it is current.
   var val=s.validation||{};
   var freshness=val.freshness||{state:'never'};
-  if(val.ok===false) lights.CONFIG={level:'r',cause:'configuration validation found issues'};
+  if(val.skipped) lights.CONFIG={level:'a',cause:'configuration has not been validated'};
+  else if(val.ok===false) lights.CONFIG={level:'r',cause:'configuration validation found issues'};
   else if(freshness.state==='stale') lights.CONFIG={level:'a',cause:'configuration validation is stale'};
   else if(freshness.state==='never'||val.ok==null) lights.CONFIG={level:'a',cause:'configuration has not been validated'};
   else lights.CONFIG={level:'g',cause:null};
@@ -3104,6 +3157,7 @@ function renderOverview(s){
     ['Cockpit (:3080)',s.services.cockpit],
     ['LM Studio API (:1234)',s.services.lmstudio],
     ['Ollama API (:11434)',s.ollama&&s.ollama.ok],
+    ['Strata on 5070 Ti (:8082)',s.services.strata5070Worker],
     ['lms CLI',s.services.lmsCli],
   ];
   document.getElementById('ov-services').innerHTML=svcRows.map(function(r){
@@ -3715,28 +3769,47 @@ function renderSystem(s){
     '<div class="row"><span class="k">node</span><span>'+esc(s.node)+'</span></div>';
   document.getElementById('sys-versions').innerHTML=vv;
   var val=s.validation;
+  var picker=document.getElementById('validation-session');
+  var selected=picker.value;
+  var routable=(s.sessions||[]).filter(function(session){return session.provider&&session.model;});
+  picker.replaceChildren(new Option(routable.length?'Active session':'No open session',''));
+  for(var session of routable){
+    picker.add(new Option((session.title||session.sessionId)+' · '+session.model,session.sessionId));
+  }
+  picker.value=Array.from(picker.options).some(function(option){return option.value===selected;})?selected:'';
   var freshness=val&&val.freshness||{state:'never',ageMs:null};
+  var skipHtml=validationSkip?'<div class="v-warn">'+esc(validationSkipMessage(validationSkip))+'</div>':'';
   if(!val||freshness.state==='never'){
-    document.getElementById('sys-validate').innerHTML='<div class="v-warn">never run &mdash; status remains non-nominal until configuration is validated</div>';
+    document.getElementById('sys-validate').innerHTML=skipHtml+'<div class="v-warn">never run &mdash; status remains non-nominal until configuration is validated</div>';
   }else{
-    document.getElementById('sys-validate').innerHTML=
+    document.getElementById('sys-validate').innerHTML=skipHtml+
       '<div class="row"><span class="k">last run</span><span>'+fmtStamp(val.when)+'</span></div>'+
+      (val.target?'<div class="row"><span class="k">session</span><span>'+esc(val.target.title||val.target.sessionId)+'</span></div>'+
+      '<div class="row"><span class="k">route</span><span>'+esc(val.target.provider+' / '+val.target.model+' · '+val.target.preset)+'</span></div>':'')+
+      (val.timeout!=null?'<div class="row"><span class="k">stream idle</span><span>'+fmtDur(val.timeout)+'</span></div>':'')+
+      (val.compaction?'<div class="row"><span class="k">summary ratio</span><span>'+val.compaction.ratio.toFixed(2)+':1</span></div>':'')+
       '<div class="row"><span class="k">freshness</span><span'+(freshness.state==='stale'?' style="color:var(--amber)"':'')+'>'+esc(freshness.state)+(freshness.ageMs!=null?' &middot; '+fmtDur(freshness.ageMs)+' old':'')+(freshness.reason?' &middot; '+esc(freshness.reason):'')+'</span></div>'+
       '<div class="row"><span class="k">result</span><span'+(val.ok?' style="color:var(--green)"':' style="color:var(--red)"')+'>'+(val.ok?'ok':'issues found')+'</span></div>'+
       (val.warnings&&val.warnings.length?'<div class="mut" style="margin-top:6px">'+val.warnings.map(esc).join('<br>')+'</div>':'');
   }
 }
 async function validateConfig(){
-  document.getElementById('sys-validate').innerHTML='<div class="mut">running &mdash; this dumps the full config, can take up to 2 minutes&hellip;</div>';
+  validationSkip=null;
+  var selected=document.getElementById('validation-session').value;
+  document.getElementById('sys-validate').innerHTML='<div class="mut">checking session settings&hellip;</div>';
   try{
-    var response=await postAction('/api/validate-config');
+    var response=await postAction('/api/validate-config',{sessionId:selected||null});
     var r=await response.json().catch(function(){return {ok:false,warnings:['Mission Control returned a non-JSON validation response']};});
     if(!response.ok) throw new Error((r.warnings||[]).join('; ')||('HTTP '+response.status));
-    renderSystem(lastStatus||{services:{},ram:{},gpu:{},disk:{}});
-    document.getElementById('sys-validate').innerHTML=
-      '<div class="row"><span class="k">last run</span><span>'+fmtStamp(r.when)+'</span></div>'+
-      '<div class="row"><span class="k">result</span><span'+(r.ok?' style="color:var(--green)"':' style="color:var(--red)"')+'>'+(r.ok?'ok':'issues found')+'</span></div>'+
-      (r.warnings&&r.warnings.length?'<div class="mut" style="margin-top:6px">'+r.warnings.map(esc).join('<br>')+'</div>':'');
+    if(r.skipped){
+      validationSkip=r;
+      if(lastStatus) renderSystem(lastStatus);
+      else document.getElementById('sys-validate').innerHTML='<div class="v-warn">'+esc(validationSkipMessage(r))+'</div>';
+      refreshStatus();
+      return;
+    }
+    validationSkip=null;
+    if(lastStatus) renderSystem({...lastStatus,validation:{...r,freshness:{state:'current',ageMs:0}}});
     refreshStatus();
   }catch(e){ document.getElementById('sys-validate').innerHTML='<div style="color:var(--red)">validation request failed: '+esc(String((e&&e.message)||e))+'</div>' }
 }
@@ -4547,6 +4620,71 @@ function configurationFingerprint(profileRaw = null, version = installedDshVersi
   } catch { return null; }
 }
 
+function validationSession(sessions, requestedId) {
+  const running = sessions.filter(session => session.claimsRunning);
+  if (!requestedId && running.length > 1) throw validationNotRunnable('needs-selection', 'Choose the session to validate.');
+  const session = requestedId ? sessions.find(item => item.sessionId === requestedId) : running[0];
+  if (!session) throw validationNotRunnable('no-session', 'Choose a session with a recorded model route.');
+  if (!session.provider || !session.model || !session.preset) {
+    throw validationNotRunnable('awaiting-route', 'Waiting for this session to report its model route and preset.');
+  }
+  const { sessionId, title, preset, provider, model } = session;
+  return { sessionId, title, preset, provider, model };
+}
+
+// Mark "nothing to validate yet" so the route can answer with a skipped reply
+// instead of recording a red validation failure.
+function validationNotRunnable(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+function sessionValidationFreshness(validation, sessions) {
+  const freshness = describeValidationFreshness(validation, Date.now(), configurationFingerprint());
+  const target = validation.target;
+  if (!target) {
+    return validation.mode === 'session' ? freshness : { ...freshness, state: 'stale', reason: 'older check used the saved default' };
+  }
+  const session = sessions.find(item => item.sessionId === target.sessionId);
+  if (session && ['preset', 'provider', 'model'].some(key => session[key] !== target[key])) {
+    return { ...freshness, state: 'stale', reason: 'session route changed' };
+  }
+  return freshness;
+}
+
+function validateSessionSettings(profile, preset, target) {
+  const provider = profile.find(row => row.id === 'llm-pi-ai')?.config?.providers?.[target.provider];
+  const model = provider?.models?.find(entry => entry.id === target.model);
+  const window = model?.contextWindow ?? provider?.defaultContextWindow;
+  const reserve = model?.maxTokens ?? provider?.defaultMaxTokens;
+  if (!model || !Number.isSafeInteger(window) || !Number.isSafeInteger(reserve)) {
+    throw new Error('Could not resolve the session model and its token limits in the Desktop profile.');
+  }
+  const timeout = provider.streamIdleTimeoutMs ?? 300000;
+  const warnings = [];
+  if (timeout < 600000) warnings.push('Stream idle timeout is ' + timeout + ' ms. Mission Control requires at least 600000 ms.');
+
+  const group = preset.find(row => row.id === 'compaction' && !row.disabled);
+  const engine = group?.config?.find(row => row.id === 'compaction-basic' && !row.disabled);
+  if (!engine || engine.config?.auto === false) return { timeout, warnings, compaction: null };
+  const config = engine.config ?? {};
+  const override = config.modelPolicies?.find(policy => policy.provider === target.provider && policy.model === target.model) ?? {};
+  const headroom = override.headroomTokens ?? config.headroomTokens ?? 65536;
+  const summary = override.maxTokens ?? override.headroomTokens ?? config.maxTokens ?? config.headroomTokens ?? 65536;
+  const messageBudget = window - reserve;
+  const trigger = Math.floor(Math.min(window * (override.thresholdRatio ?? config.thresholdRatio ?? 0.8), messageBudget - headroom));
+  const retain = override.retainTokens ?? (override.retainRatio != null ? undefined : config.retainTokens)
+    ?? Math.floor(messageBudget * (override.retainRatio ?? config.retainRatio ?? 0.16));
+  if (summary <= 0 || trigger <= retain) {
+    warnings.push('The session compaction budget leaves no valid space for a summary.');
+    return { timeout, warnings, compaction: null };
+  }
+  const ratio = (trigger - retain) / summary;
+  if (ratio > 4) warnings.push('Summary ratio ' + ratio.toFixed(2) + ':1 exceeds 4:1 for this session.');
+  return { timeout, warnings, compaction: { trigger, retain, summary, ratio } };
+}
+
 // The whitelist IS the write policy: only these scalar keys can be edited from
 // MC, each by replacing the value in place (group $1 keeps the key + comment +
 // indentation; only the value changes). The summary maxTokens is scoped to the
@@ -5139,44 +5277,51 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/validate-config') {
       if (!actionAuthorized(req)) { res.writeHead(403); res.end('unauthorized: missing or invalid action token'); return; }
       let result;
+      let sessionTarget;
       const fingerprintBefore = configurationFingerprint();
       const version = installedDshVersion();
       try {
-        // Validate with the exact DSH bits installed in this deployment. A
-        // network `dlx` could validate a different build and used to download
-        // hundreds of packages from an operator button.
-        if (!fs.existsSync(DSH_BIN)) throw new Error('installed DSH validator not found under the stock deployment');
-        const { stdout, stderr } = await safeExecFile('node', [DSH_BIN, 'web', '--dump-config'], {
-          cwd: DSH_ROOT,
-          env: { ...process.env, DSH_HOME },
-          timeout: 60000,
-          maxBuffer: 16 * 1024 * 1024,
-        });
-        const combined = `${stdout}\n${stderr}`;
-        const warnings = parseValidationDiagnostics(combined);
+        const { sessionId } = await readBody(req);
+        if (sessionId != null && (typeof sessionId !== 'string' || !/^session-[a-zA-Z0-9-]+$/.test(sessionId))) {
+          throw new Error('Invalid session identifier.');
+        }
+        sessionTarget = validationSession(await listSessionsApi(), sessionId);
+        const doc = await dshRpc('agentPresets/read', { agentPreset: sessionTarget.preset });
+        const { parse } = requireFromStockDsh('yaml');
+        const profile = parse(fs.readFileSync(PROFILE_FILE, 'utf8'), { logLevel: 'silent' });
+        const preset = parse(doc.content, { logLevel: 'silent' });
+        const { warnings, timeout, compaction } = validateSessionSettings(profile, preset, sessionTarget);
         const fingerprintAfter = configurationFingerprint();
-        if (!fingerprintBefore || fingerprintAfter !== fingerprintBefore) {
-          warnings.push('Web profile or installed DSH version changed during validation; retry against a stable configuration');
+        // The check itself already ran. If the session closes or loses its
+        // route between the check and this re-read, that is a real finding
+        // (the evidence is for a session that is no longer runnable), not a
+        // reason to discard the result as "not checked".
+        let routeChanged = false;
+        try {
+          const latest = validationSession(await listSessionsApi(), sessionTarget.sessionId);
+          routeChanged = ['preset', 'provider', 'model'].some(key => latest[key] !== sessionTarget[key]);
+        } catch (e) {
+          if (!e || !['no-session', 'awaiting-route', 'needs-selection'].includes(e.code)) throw e;
+          routeChanged = true;
+        }
+        if (!fingerprintBefore || fingerprintAfter !== fingerprintBefore || routeChanged) {
+          warnings.push('Desktop configuration or session route changed during validation. Run the check again.');
         }
         result = { when: Date.now(), ok: warnings.length === 0, warnings,
+          mode: 'session', target: sessionTarget, timeout, compaction,
           fingerprint: fingerprintAfter, dshVersion: version, profile: PROFILE_FILE };
       } catch (e) {
-        result = { when: Date.now(), ok: false, warnings: [String(e.message || e).slice(0, 500)],
-          fingerprint: configurationFingerprint(), dshVersion: version, profile: PROFILE_FILE };
-        // If a plugin spawned a descendant during composition, clean up only
-        // the exact installed bin.js dump-config command from this deployment.
-        if (/timeout|ETIMEDOUT/i.test(String(e.message || e))) {
-          try {
-            const quotedBin = DSH_BIN.replace(/'/g, "''");
-            if (EXE.powershell) {
-              execFile(EXE.powershell, ['-NoProfile', '-Command',
-                `$needle=[regex]::Escape('${quotedBin}'); Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -match $needle -and $_.CommandLine -match '--dump-config' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`],
-                { shell: false, timeout: 15000, env: scrubbedChildEnv() }, () => {});
-            }
-          } catch { /* best-effort cleanup */ }
+        if (e && (e.code === 'no-session' || e.code === 'awaiting-route' || e.code === 'needs-selection')) {
+          // No open session / no route yet: nothing was checked. Do not record
+          // it as a failed validation or overwrite the last real result.
+          result = { when: Date.now(), ok: null, skipped: true, code: e.code,
+            reason: String(e.message || e).slice(0, 500), warnings: [], mode: 'session' };
+        } else {
+          result = { when: Date.now(), ok: false, warnings: [String(e.message || e).slice(0, 500)],
+            mode: 'session', target: sessionTarget, fingerprint: configurationFingerprint(), dshVersion: version, profile: PROFILE_FILE };
         }
       }
-      writeState({ lastValidation: result });
+      if (!result.skipped) writeState({ lastValidation: result });
       res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(result)); return;
     }
     if (req.method === 'POST' && url.pathname === '/api/action/load-model') {
